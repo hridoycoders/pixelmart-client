@@ -40,4 +40,4 @@ Application code is not yet implemented. Phase 1 setup will initialize the Next.
 - This repository contains only client-side files; no application source code has been written yet.
 - Backend implementation belongs in [pixelmart-server](https://github.com/hridoycoders/pixelmart-server).
 - See the architecture documentation links above for full system design and API contracts.
-- Payment gateway, AI provider, storage provider, and checkout flow choices remain pending decisions documented in `FINAL_REPORT.md`.
+- Payment gateway is finalized as SSLCOMMERZ (BDT, Hosted Payment Page, sandbox first); AI provider, storage provider, checkout flow, Better Auth session storage, and later production SSLCOMMERZ live credentials remain pending decisions documented in `FINAL_REPORT.md`.
