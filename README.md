@@ -10,32 +10,34 @@ Frontend repository for the PixelMart digital product marketplace.
 - **State Management**: React Query, SWR
 
 ## Architecture Documentation
-The complete project architecture is documented in the root repository:
-- `PROJECT_ARCHITECTURE.md` - Full system architecture
-- `DATABASE_SCHEMA.md` - MongoDB collection schemas
-- `API_DOCUMENTATION.md` - RESTful API reference (39+ endpoints)
-- `DEVELOPMENT_ROADMAP.md` - 7-phase implementation roadmap
-- `REQUIREMENT_CHECKLIST.md` - All original assignment requirements
+
+The six central architecture documents are maintained in the **Server repository** under [`docs/`](https://github.com/hridoycoders/pixelmart-server/tree/master/docs):
+
+- [PROJECT_ARCHITECTURE.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/PROJECT_ARCHITECTURE.md) — Full system architecture
+- [DATABASE_SCHEMA.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/DATABASE_SCHEMA.md) — MongoDB collection schemas
+- [API_DOCUMENTATION.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/API_DOCUMENTATION.md) — API reference
+- [DEVELOPMENT_ROADMAP.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/DEVELOPMENT_ROADMAP.md) — Implementation roadmap
+- [REQUIREMENT_CHECKLIST.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/REQUIREMENT_CHECKLIST.md) — Assignment requirements
+- [FINAL_REPORT.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/FINAL_REPORT.md) — Consistency audit report
+
+The root documentation folder is not a separate Git repository. The Client repository holds only client-related files and links to the central documentation in the Server repository.
 
 ## Repository Responsibilities
-- Next.js App Router frontend implementation
-- User authentication via Better Auth with JWT HttpOnly cookies
+- Next.js App Router frontend implementation (planned; not yet implemented)
+- Authentication UI using Better Auth with HttpOnly cookies and server-side role enforcement
 - Product browsing, searching, filtering, sorting, pagination
-- Shopping cart and checkout flow
-- Product detail page and digital download handling
+- Shopping cart and checkout flow (buyer pays `subtotal` only; 10% platform commission is deducted from seller share, never added to buyer total)
+- Product detail page and verified-purchase digital download access
 - Buyer dashboard and order history
-- Product reviews and ratings
-- AI-powered product recommendations
-- Role-based UI (Buyer, Seller, Admin)
+- Product reviews with verified-purchase checks and `moderationStatus` visibility
+- Role-based UI for Buyer, Seller (approved), and Admin
+- AI-powered product recommendations from the Express backend
 
 ## Getting Started
-```bash
-npm install
-npm run dev
-```
+Application code is not yet implemented. Phase 1 setup will initialize the Next.js project here.
 
 ## Notes
-- This repository contains only the frontend/client-side implementation.
-- Backend API and database schemas are documented in the root project.
-- See root `PROJECT_ARCHITECTURE.md` for full system design.
-- API specifications are in `API_DOCUMENTATION.md` at the project root.
+- This repository contains only client-side files; no application source code has been written yet.
+- Backend implementation belongs in [pixelmart-server](https://github.com/hridoycoders/pixelmart-server).
+- See the architecture documentation links above for full system design and API contracts.
+- Payment gateway, AI provider, storage provider, and checkout flow choices remain pending decisions documented in `FINAL_REPORT.md`.

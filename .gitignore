@@ -1,34 +1,42 @@
-# See https://github.com/vercel/vercel/blob/main/examples/node-static/.gitignore
-# Next.js Build Output
-.next/
-/out
-
 # Dependencies
-node_modules
+node_modules/
 
-# Environment Variables
-.env*.local
+# Next.js build output
+.next/
+out/
+dist/
+build/
+coverage/
+
+# Environment variables (never commit secrets)
+.env
+.env.*
 .env.local
+.env.development.local
+.env.production.local
+.env.test.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE / editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.suo
+
+# OS files
+.DS_Store
+Thumbs.db
 
 # Vercel
 .vercel
 
-# Root files not tracked by root
-/pixelmart-client
-
-# Logs
-logs
-*.log
-
-# IDE
-.vscode/
-.vscode/*
-!.vscode/settings.json
-.idea/
-.swp
-*.suo
-.nft-cache*
-
-# Binary runtime artifacts
+# Runtime/binary artifacts
 .asar
-.DS_Store
