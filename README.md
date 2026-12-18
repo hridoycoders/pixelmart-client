@@ -2,7 +2,7 @@
 
 Frontend repository for the PixelMart digital product marketplace.
 
-**Phase 1 infrastructure is implemented** in this repository. The app is a professional, responsive PixelMart foundation/placeholder page; full marketplace UI and features are intentionally deferred to later phases.
+**Phase 1 infrastructure is implemented** in this repository. The app is a professional, responsive PixelMart foundation/placeholder page with a small live Client-to-API health probe; full marketplace UI and authentication features are intentionally deferred to later phases.
 
 ## Technology Stack
 
@@ -44,6 +44,8 @@ client/
 │   │   ├── layout.tsx           # Root layout: metadata, header/footer, providers
 │   │   └── page.tsx             # Responsive PixelMart Phase 1 placeholder page
 │   ├── components/
+│   │   ├── infrastructure/
+│   │   │   └── api-status.tsx   # Live GET /api/health connectivity probe
 │   │   ├── layout/
 │   │   │   ├── site-header.tsx  # Sticky responsive header + navigation
 │   │   │   └── site-footer.tsx  # Responsive footer + documentation links
@@ -54,7 +56,7 @@ client/
 │   │   └── ui/
 │   │       └── button.tsx       # shadcn/ui Button component
 │   └── lib/
-│       ├── site.ts              # Site metadata, navigation and repository links
+│       ├── site.ts              # Site metadata, links, and apiBaseUrl
 │       └── utils.ts             # shadcn/ui `cn` helper
 ├── .env.example                 # Public client env template (no secrets)
 ├── .gitignore
@@ -81,7 +83,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the Phase 1 placeholder page. The PixelMart server is expected at the URL configured in `NEXT_PUBLIC_API_URL` (default `http://localhost:5000`).
+Open [http://localhost:3000](http://localhost:3000) to view the Phase 1 placeholder page. The PixelMart server is expected at the URL configured in `NEXT_PUBLIC_API_URL` (default `http://localhost:5000`); the Foundation checklist card calls `GET /api/health` from the browser and reports whether the API is reachable and its truthful database status (`connected`, `disconnected`, or `not_configured`). This is an infrastructure connectivity indicator only, not authentication UI.
 
 ### Scripts
 
@@ -100,13 +102,13 @@ Copy `.env.example` to `.env.local` for local development. Never commit `.env.lo
 
 | Variable | Description |
 |----------|-------------|
-| `NEXT_PUBLIC_API_URL` | Public base URL of the PixelMart Express API (default `http://localhost:5000`). Only `NEXT_PUBLIC_*` values are exposed to the browser — never place secrets here. |
+| `NEXT_PUBLIC_API_URL` | Public base URL of the PixelMart Express API (default `http://localhost:5000`; empty values fall back to the default and trailing slashes are removed). Only `NEXT_PUBLIC_*` values are exposed to the browser — never place secrets here. Next.js inlines this value at build time, so rebuild after changing it. |
 
 Server secrets (SSLCOMMERZ store credentials, OpenAI API key, AWS S3 credentials, Better Auth secret, MongoDB URI) belong only in the Server repository environment and must never be added to the client.
 
 ## Phase 1 Scope and Remaining Work (Phase 2+)
 
-Implemented now: Next.js App Router + TypeScript foundation, Tailwind CSS v4, shadcn/ui, Framer Motion, responsive header/footer/providers, theme tokens, professional placeholder page, `.env.example`.
+Implemented now: Next.js App Router + TypeScript foundation, Tailwind CSS v4, shadcn/ui, Framer Motion, responsive header/footer/providers, theme tokens, professional placeholder page, live Client-to-API health connectivity probe using `NEXT_PUBLIC_API_URL`, `.env.example`.
 
 Not implemented yet (planned for later phases):
 

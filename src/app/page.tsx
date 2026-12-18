@@ -9,6 +9,7 @@ import {
   Sparkles,
   Store,
 } from "lucide-react";
+import { ApiStatus } from "@/components/infrastructure/api-status";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/lib/site";
@@ -167,6 +168,8 @@ export default function HomePage() {
                   );
                 })}
               </ul>
+
+              <ApiStatus />
             </div>
           </FadeIn>
         </div>
@@ -261,8 +264,10 @@ export default function HomePage() {
               What is in place today
             </h2>
             <p className="text-muted-foreground">
-              Both repositories contain a tested, minimal foundation ready for Phase 2 feature work.
-              The server exposes only an infrastructure health check at{" "}
+              Both repositories contain a minimal Phase 1 foundation. The card above checks
+              client-to-API connectivity live; database-backed authentication still requires a
+              configured MongoDB test database and end-to-end verification before Phase 2 feature
+              work. The server exposes only an infrastructure health check at{" "}
               <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
                 /api/health
               </code>
@@ -333,11 +338,12 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div className="max-w-2xl space-y-2">
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Next up: Phase 2 — database and authentication
+              Next: Phase 2 — after database and authentication verification
             </h2>
             <p className="text-sm leading-relaxed text-indigo-100 sm:text-base">
-              The foundation is ready for schemas, Better Auth flows, and role-based access control.
-              Follow the centralized architecture documentation for the complete plan.
+              Once Phase 1.5 verifies a real MongoDB connection and Better Auth flows, Phase 2 will
+              add the schemas, authentication flows, and role-based access control. Follow the
+              centralized architecture documentation for the complete plan.
             </p>
           </div>
           <Button

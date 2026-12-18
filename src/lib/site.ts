@@ -15,4 +15,6 @@ export const siteConfig = {
   },
 } as const;
 
-export const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+export const apiBaseUrl = (
+  process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:5000"
+).replace(/\/+$/, "");
