@@ -1,48 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { Layers, Moon, Sun, LogOut, User, Search, ArrowUpRight } from "lucide-react";
+import { Layers, Moon, Sun, Search, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePixelMartTheme } from "@/components/providers/theme-provider";
-import { useSearchParams, usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/components/providers/auth-provider";
+import { useSearchParams, useRouter } from "next/navigation";
 import { siteConfig } from "@/lib/site";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function SiteHeader() {
   const { theme, setTheme } = usePixelMartTheme();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // Authentication state is read from cookies AFTER mount only:
-  // `document` is not available during server rendering / prerendering.
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userRole, setUserRole] = useState<"buyer" | "seller" | "admin" | null>(null);
+  // Authentication state comes from the Better Auth session (single source
+  // of truth) - never from hand-parsed cookies.
+  const { user, signOut } = useAuth();
+  const isLoggedIn = Boolean(user);
+  const userRole = user?.role ?? null;
 
-  useEffect(() => {
-    // Check cookies for authentication status - use string methods, no regex
-    const cookieString = document.cookie || "";
-    const cookies = cookieString.split(";");
-    for (const cookie of cookies) {
-      const trimmed = cookie.trim();
-      if (trimmed.startsWith("session_token=")) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronizing with an external system (document.cookie) once after mount; required for SSR safety
-        setIsLoggedIn(true);
-        // Extract role from cookie using string methods
-        const rolePrefix = "better-auth.user.role=";
-        const roleIndex = cookieString.indexOf(rolePrefix);
-        if (roleIndex > -1) {
-          const roleStart = roleIndex + rolePrefix.length;
-          const roleEnd = cookieString.indexOf(";", roleStart);
-          const roleValue = roleEnd > -1
-            ? cookieString.substring(roleStart, roleEnd)
-            : cookieString.substring(roleStart);
-          setUserRole(roleValue as "buyer" | "seller" | "admin");
-        }
-        break;
-      }
-    }
-  }, []);
+  const handleLogout = async () => {
+    await signOut();
+    router.push("/");
+    router.refresh();
+  };
 
   const themeToggle = (
     <button
@@ -77,7 +59,7 @@ export function SiteHeader() {
           ...(userRole === "seller" ? { href: "/dashboard/seller" } : {}),
           ...(userRole === "admin" ? { href: "/dashboard/admin" } : {}),
         },
-        { label: "Logout", href: "/api/auth/logout", exclusive: true },
+        { label: "Logout", href: "#", exclusive: true },
       ]
     : [
         { label: "Home", href: "/", exclusive: false },
@@ -164,6 +146,14 @@ export function SiteHeader() {
                   <Link
                     href={link.href}
                     className="font-medium text-foreground hover:text-primary transition-colors"
+                    onClick={
+                      link.label === "Logout"
+                        ? (event) => {
+                            event.preventDefault();
+                            void handleLogout();
+                          }
+                        : undefined
+                    }
                   >
                     {link.label}
                   </Link>

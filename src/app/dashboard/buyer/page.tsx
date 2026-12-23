@@ -6,6 +6,7 @@ import ProductCard from "@/components/ProductCard";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { PaymentStatusBadge, OrderStatusBadge } from "@/components/orders/order-status-badges";
+import { useRequireRole } from "@/components/providers/auth-provider";
 import {
   ApiError,
   apiRequest,
@@ -38,6 +39,7 @@ interface RawProduct {
 type LoadState = "loading" | "ready" | "unauthorized" | "error";
 
 export default function BuyerDashboard() {
+  const { isPending: authPending, authorized } = useRequireRole(["buyer"]);
   const [products, setProducts] = useState<ProductCardModel[]>([]);
 
   const [orders, setOrders] = useState<OrderSummary[]>([]);
@@ -102,6 +104,7 @@ export default function BuyerDashboard() {
   };
 
   return (
+    (authPending || !authorized) ? null : (
     <main className="min-h-screen bg-background p-4 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-8 px-0 sm:px-6 lg:px-8">
         <FadeIn>
@@ -211,5 +214,6 @@ export default function BuyerDashboard() {
         </FadeIn>
       </div>
     </main>
+    )
   );
 }

@@ -75,6 +75,13 @@ export default function CheckoutPage() {
     return () => clearTimeout(timer);
   }, [loadCart]);
 
+  // Unauthenticated buyers are sent to login, then back to checkout.
+  useEffect(() => {
+    if (cartState === "unauthenticated") {
+      router.replace("/login?redirect=/checkout");
+    }
+  }, [cartState, router]);
+
   const updateCustomer = (field: keyof CustomerDetails, value: string) => {
     setCustomer((prev) => ({ ...prev, [field]: value }));
   };

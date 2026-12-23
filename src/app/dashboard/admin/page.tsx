@@ -8,6 +8,7 @@ import { Table, TableHead, TableBody, TableRow, TableCell } from "@/components/u
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { usePixelMartTheme } from "@/components/providers/theme-provider";
+import { useRequireRole } from "@/components/providers/auth-provider";
 
 function AdminOverviewStats() {
   const { theme } = usePixelMartTheme();
@@ -69,8 +70,18 @@ function AdminOverviewStats() {
   );
 }
 
+interface AdminUserRow {
+  id?: string;
+  name?: string;
+  email?: string;
+  role?: string;
+  isBlocked?: boolean;
+  avatar?: string;
+  joined?: string;
+}
+
 function UsersTable() {
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -143,11 +154,14 @@ function UsersTable() {
 }
 
 export default function AdminDashboard() {
+  const { isPending: authPending, authorized } = useRequireRole(["admin"]);
   const { theme } = usePixelMartTheme();
   const pathname = usePathname();
 
   // The theme class is applied to <html> by the theme provider's effect;
   // mutating document during render breaks server prerendering.
+
+  if (authPending || !authorized) return null;
 
   return (
     <div className="min-h-screen">
