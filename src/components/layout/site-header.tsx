@@ -52,6 +52,7 @@ export function SiteHeader() {
     ? [
         { label: "Home", href: "/", exclusive: false },
         { label: "Explore", href: "/explore", exclusive: false },
+        { label: "Cart", href: "/cart", exclusive: false },
         {
           label: "Dashboard",
           href: "/dashboard/buyer",
