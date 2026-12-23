@@ -109,6 +109,25 @@ Open [http://localhost:3000](http://localhost:3000) to view the Phase 1 placehol
 
 > Scripts use `--webpack` for the dev/build commands. Next.js 16 defaults to Turbopack, which requires native SWC binaries; webpack allows the standard Next.js WASM SWC fallback on machines where native binaries are blocked by policy.
 
+## Testing & QA
+
+No frontend test framework is configured in this repository (adding one was evaluated and deferred to avoid destabilizing the app late in the project). Verification is:
+
+- `npx tsc --noEmit` - type checking
+- `npx eslint src` - linting
+- `npm run build` - production build (all routes prerender)
+
+Manual browser checklist: login/register/session persistence, explore search + filters + sorting + pagination, product details with reviews, cart quantity/remove, checkout redirect to the hosted gateway, payment result pages (authoritative backend status only), buyer order downloads, seller add/edit product with thumbnail/preview uploads, admin user/role/payment/application/review moderation.
+
+## Deployment
+
+Not deployed (no hosting access). Checklist:
+
+1. Set `NEXT_PUBLIC_API_URL` to the deployed API origin (HTTPS) **before building** - Next.js inlines it at build time.
+2. Add the deployed frontend origin to the backend `CLIENT_ORIGIN` allowlist.
+3. Point backend `CLIENT_PAYMENT_SUCCESS_URL` / `FAILURE_URL` / `CANCEL_URL` at the deployed `/payment/*` pages.
+4. `npm run build` then `npm start` on any Node host.
+
 ## Environment Variables
 
 Copy `.env.example` to `.env.local` for local development. Never commit `.env.local` or any secrets.
