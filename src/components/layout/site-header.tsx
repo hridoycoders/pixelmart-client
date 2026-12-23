@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { usePixelMartTheme } from "@/components/providers/theme-provider";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { siteConfig } from "@/lib/site";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function SiteHeader() {
   const { theme, setTheme } = usePixelMartTheme();
@@ -14,31 +14,35 @@ export function SiteHeader() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // Determine if user is authenticated by checking for session cookie
-  let isLoggedIn = false;
-  let userRole: "buyer" | "seller" | "admin" | null = null;
+  // Authentication state is read from cookies AFTER mount only:
+  // `document` is not available during server rendering / prerendering.
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userRole, setUserRole] = useState<"buyer" | "seller" | "admin" | null>(null);
 
-  // Check cookies for authentication status - use string methods, no regex
-  const cookieString = document.cookie || "";
-  const cookies = cookieString.split(";");
-  for (const cookie of cookies) {
-    const trimmed = cookie.trim();
-    if (trimmed.startsWith("session_token=")) {
-      isLoggedIn = true;
-      // Extract role from cookie using string methods
-      const rolePrefix = "better-auth.user.role=";
-      const roleIndex = cookieString.indexOf(rolePrefix);
-      if (roleIndex > -1) {
-        const roleStart = roleIndex + rolePrefix.length;
-        const roleEnd = cookieString.indexOf(";", roleStart);
-        const roleValue = roleEnd > -1
-          ? cookieString.substring(roleStart, roleEnd)
-          : cookieString.substring(roleStart);
-        userRole = roleValue as "buyer" | "seller" | "admin";
+  useEffect(() => {
+    // Check cookies for authentication status - use string methods, no regex
+    const cookieString = document.cookie || "";
+    const cookies = cookieString.split(";");
+    for (const cookie of cookies) {
+      const trimmed = cookie.trim();
+      if (trimmed.startsWith("session_token=")) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronizing with an external system (document.cookie) once after mount; required for SSR safety
+        setIsLoggedIn(true);
+        // Extract role from cookie using string methods
+        const rolePrefix = "better-auth.user.role=";
+        const roleIndex = cookieString.indexOf(rolePrefix);
+        if (roleIndex > -1) {
+          const roleStart = roleIndex + rolePrefix.length;
+          const roleEnd = cookieString.indexOf(";", roleStart);
+          const roleValue = roleEnd > -1
+            ? cookieString.substring(roleStart, roleEnd)
+            : cookieString.substring(roleStart);
+          setUserRole(roleValue as "buyer" | "seller" | "admin");
+        }
+        break;
       }
-      break;
     }
-  }
+  }, []);
 
   const themeToggle = (
     <button
@@ -183,7 +187,6 @@ export function SiteHeader() {
               ) : (
                 <>
                   <Button
-                    asChild
                     size="lg"
                     onClick={closeMobileMenu}
                     className="w-full text-left pb-2 text-sm font-medium text-primary"
@@ -191,7 +194,6 @@ export function SiteHeader() {
                     Login
                   </Button>
                   <Button
-                    asChild
                     size="lg"
                     onClick={closeMobileMenu}
                     className="w-full text-left pb-2 text-sm font-medium text-primary"
@@ -231,7 +233,6 @@ export function SiteHeader() {
             </ul>
             <div className="mt-4 pt-4 border-t border-border/60">
               <Button
-                asChild
                 size="lg"
                 onClick={closeMobileMenu}
                 className="w-full text-left pb-2 text-sm font-medium text-primary"
@@ -239,7 +240,6 @@ export function SiteHeader() {
                 Login
               </Button>
               <Button
-                asChild
                 size="lg"
                 onClick={closeMobileMenu}
                 className="w-full text-left pb-2 text-sm font-medium text-primary"

@@ -9,21 +9,21 @@ import { Moon, Sun } from "lucide-react";
  * No external dependencies - self-contained implementation.
  */
 export function usePixelMartTheme() {
-  const html = document.documentElement;
-  const [theme, setTheme] = useState<"light" | "dark" | "system">(
-    () => {
-      // Check localStorage first, then system preference
-      const stored = localStorage.getItem("pixelmart-theme");
-      if (stored) {
-        return stored as "light" | "dark" | "system";
-      }
-      return "system";
+  const [theme, setTheme] = useState<"light" | "dark" | "system">("system");
+
+  // Hydrate the persisted preference after mount: localStorage is not
+  // available during server rendering / prerendering.
+  useEffect(() => {
+    const stored = localStorage.getItem("pixelmart-theme");
+    if (stored === "light" || stored === "dark" || stored === "system") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of an external store (localStorage)
+      setTheme(stored);
     }
-  );
+  }, []);
 
   // Apply theme to html element
   useEffect(() => {
-    const root = html;
+    const root = document.documentElement;
     if (theme === "system") {
       // Honor system preference
       root.classList.remove("dark");

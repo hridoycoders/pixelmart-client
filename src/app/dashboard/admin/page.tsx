@@ -146,8 +146,8 @@ export default function AdminDashboard() {
   const { theme } = usePixelMartTheme();
   const pathname = usePathname();
 
-  const html = document.documentElement;
-  html.className = `h-full bg-background text-foreground dark:${theme === "dark" ? "bg-[var(--background)]" : ""}`;
+  // The theme class is applied to <html> by the theme provider's effect;
+  // mutating document during render breaks server prerendering.
 
   return (
     <div className="min-h-screen">

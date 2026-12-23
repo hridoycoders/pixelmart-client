@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -30,9 +30,14 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           >
             Skip to content
           </a>
-          <SiteHeader />
+          <Suspense fallback={null}>
+            <SiteHeader />
+          </Suspense>
           <main id="main-content" className="flex-1">
-            {children}
+            {/* All pages are client components; a Suspense boundary allows
+                useSearchParams() consumers to bail out to client rendering
+                during static prerendering (required by Next.js). */}
+            <Suspense fallback={null}>{children}</Suspense>
           </main>
           <SiteFooter />
         </AppProviders>
