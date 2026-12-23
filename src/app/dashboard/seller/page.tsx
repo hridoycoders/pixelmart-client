@@ -482,6 +482,70 @@ function SellerProductPerformance() {
 }
 
 // ============================================================
+// Reviews on this seller's products
+// ============================================================
+
+interface SellerReviewRow {
+  id: string;
+  productId: string;
+  productTitle: string | null;
+  rating: number;
+  content?: string;
+  moderationStatus: "pending" | "approved" | "rejected";
+  verifiedPurchase: boolean;
+  createdAt: string;
+}
+
+function SellerReviews() {
+  const { data, state, error, reload } = useDashboardResource<{ reviews: SellerReviewRow[] }>(
+    "/api/seller/dashboard/reviews?limit=5"
+  );
+
+  return (
+    <section aria-labelledby="seller-reviews-heading" className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="seller-reviews-heading" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Reviews</h2>
+        <Button variant="outline" size="sm" onClick={reload} disabled={state === "loading"}>
+          <RefreshCw className="size-3.5" aria-hidden="true" /> Refresh
+        </Button>
+      </div>
+
+      {state !== "ready" ? (
+        <StateMessage state={state} error={error} onRetry={reload} />
+      ) : (
+        <Table>
+          <TableHead>
+            <tr>
+              <TableCell>Product</TableCell>
+              <TableCell className="text-center">Rating</TableCell>
+              <TableCell>Review</TableCell>
+              <TableCell className="text-center">Status</TableCell>
+              <TableCell className="text-right">Date</TableCell>
+            </tr>
+          </TableHead>
+          <TableBody>
+            {data?.reviews.map((review) => (
+              <TableRow key={review.id}>
+                <TableCell className="max-w-40 truncate">{review.productTitle ?? review.productId}</TableCell>
+                <TableCell className="text-center">{review.rating}/5</TableCell>
+                <TableCell className="max-w-64 truncate">{review.content ?? "—"}</TableCell>
+                <TableCell className="text-center"><span className="status-badge">{review.moderationStatus}</span></TableCell>
+                <TableCell className="text-right text-xs text-muted-foreground">{new Date(review.createdAt).toLocaleDateString()}</TableCell>
+              </TableRow>
+            ))}
+            {data?.reviews.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center text-muted-foreground">No reviews on your products yet.</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      )}
+    </section>
+  );
+}
+
+// ============================================================
 // Page
 // ============================================================
 
@@ -502,6 +566,7 @@ export default function SellerDashboard() {
             <SellerEarnings />
             <SellerSalesHistory />
             <SellerProductPerformance />
+            <SellerReviews />
           </div>
         </FadeIn>
       </main>

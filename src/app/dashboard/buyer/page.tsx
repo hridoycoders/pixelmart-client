@@ -38,6 +38,69 @@ interface RawProduct {
 
 type LoadState = "loading" | "ready" | "unauthorized" | "error";
 
+interface MyReviewRow {
+  id: string;
+  productId: string;
+  productTitle: string | null;
+  rating: number;
+  content?: string;
+  moderationStatus: "pending" | "approved" | "rejected";
+  createdAt: string;
+}
+
+function MyReviews() {
+  const [reviews, setReviews] = useState<MyReviewRow[]>([]);
+  const [state, setState] = useState<LoadState>("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const payload = await apiRequest<{ data: { reviews: MyReviewRow[] } }>("/api/buyer/reviews?limit=10");
+        if (cancelled) return;
+        setReviews(payload.data.reviews);
+        setState("ready");
+      } catch (err) {
+        if (cancelled) return;
+        setState(err instanceof ApiError && err.isUnauthorized ? "unauthorized" : "error");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <section aria-labelledby="my-reviews-heading" className="rounded-xl border border-border bg-card p-4 sm:p-6 space-y-3">
+      <h2 id="my-reviews-heading" className="text-lg font-semibold text-foreground">My reviews</h2>
+
+      {state === "loading" && <p className="text-sm text-muted-foreground">Loading your reviews…</p>}
+      {state === "unauthorized" && <p className="text-sm text-muted-foreground">Sign in to see your reviews.</p>}
+      {state === "error" && <p className="text-sm text-destructive">Could not load your reviews.</p>}
+      {state === "ready" && reviews.length === 0 && <p className="text-sm text-muted-foreground">You have not written any reviews yet.</p>}
+
+      {state === "ready" && reviews.length > 0 && (
+        <ul className="divide-y divide-border/70">
+          {reviews.map((review) => (
+            <li key={review.id} className="py-2.5 space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Link href={`/products/${review.productId}`} className="min-w-0 truncate text-sm font-medium text-foreground hover:text-primary">
+                  {review.productTitle ?? review.productId}
+                </Link>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {review.rating}/5 · {new Date(review.createdAt).toLocaleDateString()}
+                  <span className="status-badge">{review.moderationStatus}</span>
+                </span>
+              </div>
+              {review.content && <p className="truncate text-sm text-muted-foreground">{review.content}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function BuyerDashboard() {
   const { isPending: authPending, authorized } = useRequireRole(["buyer"]);
   const [products, setProducts] = useState<ProductCardModel[]>([]);
@@ -244,6 +307,10 @@ export default function BuyerDashboard() {
               </ul>
             )}
           </section>
+        </FadeIn>
+
+        <FadeIn delay={0.2}>
+          <MyReviews />
         </FadeIn>
 
         <FadeIn delay={0.2}>
