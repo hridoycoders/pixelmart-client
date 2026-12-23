@@ -2,7 +2,19 @@
 
 Frontend repository for the PixelMart digital product marketplace.
 
-**Phase 1 infrastructure is implemented** in this repository. The app is a professional, responsive PixelMart foundation/placeholder page with a small live Client-to-API health probe; full marketplace UI and authentication features are intentionally deferred to later phases.
+**Current status:** the marketplace UI is implemented through Phase 6 - authentication pages, product discovery/search, product details with reviews and AI recommendations, checkout with hosted SSLCOMMERZ payment, payment result pages, buyer/seller/admin dashboards, seller product management with secure uploads, seller applications and profile pages.
+
+## Implemented Pages
+
+| Area | Routes |
+|------|--------|
+| Public | `/`, `/explore`, `/products/[id]`, `/become-seller`, `/about`, `/contact`, `/privacy`, `/terms` |
+| Auth | `/login`, `/register`, `/profile`, `/unauthorized` |
+| Buyer | `/checkout`, `/payment/success`, `/payment/failed`, `/payment/cancelled`, `/dashboard/buyer` |
+| Seller | `/dashboard/seller`, `/dashboard/seller/products`, `/dashboard/seller/products/new` |
+| Admin | `/dashboard/admin` |
+
+All data comes from the real backend API (`NEXT_PUBLIC_API_URL`); there is no demo/hardcoded marketplace data. Payment success is only shown after the backend confirms the verified payment status.
 
 ## Technology Stack
 
@@ -10,6 +22,7 @@ Frontend repository for the PixelMart digital product marketplace.
 - **Language**: TypeScript (strict mode)
 - **Styling**: Tailwind CSS v4 with shadcn/ui components and CSS-variable theme tokens
 - **Animations**: Framer Motion (configured with reduced-motion support)
+- **Auth client**: Better Auth React client (`better-auth/react`)
 - **Icons**: lucide-react
 
 ## Architecture Documentation
@@ -106,19 +119,19 @@ Copy `.env.example` to `.env.local` for local development. Never commit `.env.lo
 
 Server secrets (SSLCOMMERZ store credentials, OpenAI API key, AWS S3 credentials, Better Auth secret, MongoDB URI) belong only in the Server repository environment and must never be added to the client.
 
-## Phase 1 Scope and Remaining Work (Phase 2+)
+## Scope and Remaining Work
 
-Implemented now: Next.js App Router + TypeScript foundation, Tailwind CSS v4, shadcn/ui, Framer Motion, responsive header/footer/providers, theme tokens, professional placeholder page, live Client-to-API health connectivity probe using `NEXT_PUBLIC_API_URL`, `.env.example`.
+Implemented: full authentication UI (Better Auth session), product discovery with search/filter/sort/pagination, product details with moderated reviews and AI recommendations, checkout + hosted SSLCOMMERZ redirect, payment result pages with authoritative status, buyer/seller/admin dashboards, seller product management (secure uploads through the backend), seller application flow, profile page.
 
-Not implemented yet (planned for later phases):
+Not implemented yet:
 
-- **Phase 2**: Authentication UI (signup/login/logout using Better Auth session cookies), protected route wrappers, role-aware navigation, profile page.
-- **Phase 3**: Product browsing, search/filter/sort/pagination UI, product detail, seller dashboard, review UI.
-- **Phase 4**: Cart and one-page Checkout UI, SSLCOMMERZ Hosted Payment Page redirect, payment result pages, order history, download access after verified purchase.
-- **Phase 5**: AI recommendation UI, wishlist/favorites, buyer/admin dashboards, full responsive polish and end-to-end testing.
+- Cart page UI (the backend cart exists; checkout reads it directly).
+- Product thumbnail image upload (only the digital product file is uploaded).
+- Frontend automated tests (no test framework is configured in this repository).
+- Real gateway/S3/AI interactions depend on backend credentials (see the server README).
 
 ## Notes
 
 - This repository contains only client-side files.
 - Backend implementation belongs in [pixelmart-server](https://github.com/hridoycoders/pixelmart-server).
-- No fake API endpoints, fake marketplace data, or live payment/AI/storage integrations exist in Phase 1.
+- No secrets, AWS keys, store passwords or AI keys exist in the client - only `NEXT_PUBLIC_API_URL`.
