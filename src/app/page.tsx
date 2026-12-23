@@ -36,6 +36,21 @@ interface CategoryOption {
   slug: string;
 }
 
+interface Creator {
+  storeName: string;
+  productCount: number;
+}
+
+interface HomeReview {
+  id: string;
+  rating: number;
+  content: string;
+  author: string;
+  productId: string;
+  productTitle: string | null;
+  createdAt: string;
+}
+
 function mapProduct(product: RawProduct): ProductCardModel {
   return {
     id: product._id,
@@ -54,21 +69,27 @@ export default function Page() {
   const [featured, setFeatured] = useState<ProductCardModel[]>([]);
   const [trending, setTrending] = useState<ProductCardModel[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [creators, setCreators] = useState<Creator[]>([]);
+  const [reviews, setReviews] = useState<HomeReview[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [featuredPayload, trendingPayload, categoriesPayload] = await Promise.all([
+        const [featuredPayload, trendingPayload, categoriesPayload, creatorsPayload, reviewsPayload] = await Promise.all([
           apiRequest<{ data: { products: RawProduct[] } }>("/api/products?limit=6"),
           apiRequest<{ data: { products: RawProduct[] } }>("/api/products/search?sort=best_selling&limit=4"),
           apiRequest<{ data: { categories: CategoryOption[] } }>("/api/categories"),
+          apiRequest<{ data: { creators: Creator[] } }>("/api/discovery/creators?limit=4"),
+          apiRequest<{ data: { reviews: HomeReview[] } }>("/api/discovery/reviews?limit=4"),
         ]);
         if (cancelled) return;
         setFeatured((featuredPayload.data?.products ?? []).slice(0, 6).map(mapProduct));
         setTrending((trendingPayload.data?.products ?? []).map(mapProduct));
         setCategories(categoriesPayload.data.categories);
+        setCreators(creatorsPayload.data.creators);
+        setReviews(reviewsPayload.data.reviews);
         setState("ready");
       } catch {
         if (!cancelled) setState("error");
@@ -166,6 +187,55 @@ export default function Page() {
 
             <FadeIn delay={0.2}>
               <RecommendationSection title="AI-powered discovery" endpoint="/api/products/recommendations?limit=4" />
+            </FadeIn>
+
+            <FadeIn delay={0.25}>
+              <section aria-labelledby="creators-heading" className="space-y-3">
+                <p id="creators-heading" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Featured Creators</p>
+                {creators.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No approved stores yet.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {creators.map((creator) => (
+                      <div key={creator.storeName} className="rounded-xl border border-border bg-card p-4">
+                        <p className="truncate font-medium text-foreground">{creator.storeName}</p>
+                        <p className="text-xs text-muted-foreground">{creator.productCount} product{creator.productCount === 1 ? "" : "s"}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </FadeIn>
+
+            <FadeIn delay={0.3}>
+              <section aria-labelledby="home-reviews-heading" className="space-y-3">
+                <p id="home-reviews-heading" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Customer Reviews</p>
+                {reviews.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No approved customer reviews yet.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {reviews.map((review) => (
+                      <blockquote key={review.id} className="rounded-xl border border-border bg-card p-4 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
+                            {[1, 2, 3, 4, 5].map((value) => (
+                              <svg key={value} viewBox="0 0 20 20" className={value <= review.rating ? "size-3.5 fill-primary text-primary" : "size-3.5 text-muted-foreground"} aria-hidden="true">
+                                <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.2 1 5.8L10 14.9l-5.2 2.8 1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
+                              </svg>
+                            ))}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{new Date(review.createdAt).toLocaleDateString()}</span>
+                        </div>
+                        <p className="line-clamp-3 text-sm text-muted-foreground">&ldquo;{review.content}&rdquo;</p>
+                        <footer className="text-xs text-muted-foreground">
+                          {review.author}
+                          {review.productTitle ? <> · <Link href={`/products/${review.productId}`} className="underline">{review.productTitle}</Link></> : null}
+                        </footer>
+                      </blockquote>
+                    ))}
+                  </div>
+                )}
+              </section>
             </FadeIn>
           </>
         )}
