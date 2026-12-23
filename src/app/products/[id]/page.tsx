@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { FadeIn } from "@/components/motion/fade-in";
 import { RecommendationSection } from "@/components/recommendations/recommendation-section";
+import { ProductReviews } from "@/components/reviews/product-reviews";
 import { ApiError, apiRequest, formatBdt } from "@/lib/api";
 
 interface Product {
@@ -73,6 +74,12 @@ export default function ProductDetailPage() {
                 </div>
               </CardContent>
             </Card>
+          </FadeIn>
+        )}
+
+        {productId && (
+          <FadeIn delay={0.1}>
+            <ProductReviews productId={productId} />
           </FadeIn>
         )}
 
