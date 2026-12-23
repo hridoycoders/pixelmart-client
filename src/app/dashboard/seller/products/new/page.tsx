@@ -17,6 +17,16 @@ import { Loader2 } from "lucide-react";
 const ALLOWED_FILE_TYPES = ["pdf", "zip", "png", "jpg", "jpeg", "mp3", "mp4", "epub", "txt"];
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
+// Thumbnail/preview images: raster only (the backend rejects SVG).
+const ALLOWED_IMAGE_TYPES = ["jpeg", "jpg", "png", "webp"];
+const MAX_PREVIEW_IMAGES = 5;
+
+interface UploadedImage {
+  key: string;
+  previewUrl: string;
+  name: string;
+}
+
 interface CategoryOption {
   id: string;
   name: string;
@@ -36,6 +46,11 @@ export default function AddProductPage() {
   const [tags, setTags] = useState("");
   const [thumbnail, setThumbnail] = useState("");
   const [file, setFile] = useState<File | null>(null);
+
+  // Private image keys (only keys are submitted - never temporary URLs).
+  const [thumbnailImage, setThumbnailImage] = useState<UploadedImage | null>(null);
+  const [previewImages, setPreviewImages] = useState<UploadedImage[]>([]);
+  const [uploading, setUploading] = useState<"thumbnail" | "preview" | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -76,8 +91,66 @@ export default function AddProductPage() {
     return null;
   };
 
+  const uploadImage = async (imageFile: File, purpose: "thumbnail" | "preview") => {
+    if (uploading) return; // clear submit protection during uploads
+    const extension = imageFile.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!ALLOWED_IMAGE_TYPES.includes(extension)) {
+      setError("Unsupported image type. Use JPEG, PNG or WebP.");
+      return;
+    }
+    if (imageFile.size <= 0) {
+      setError("The selected image is empty.");
+      return;
+    }
+
+    setError(null);
+    setUploading(purpose);
+    try {
+      // 1. Server authorizes the upload and picks the object key.
+      const payload = await apiRequest<{ data: { upload: { uploadUrl: string; objectKey: string; headers: Record<string, string> } } }>(
+        "/api/seller/products/image-upload-url",
+        {
+          method: "POST",
+          body: {
+            fileName: imageFile.name,
+            fileType: extension,
+            fileSize: imageFile.size,
+            purpose,
+          },
+        }
+      );
+      const upload = payload.data.upload;
+
+      // 2. Direct private upload with the short-lived signed URL.
+      const putResponse = await fetch(upload.uploadUrl, {
+        method: "PUT",
+        headers: upload.headers,
+        body: imageFile,
+      });
+      if (!putResponse.ok) {
+        throw new Error(`Image upload failed (${putResponse.status}). Storage may not be configured.`);
+      }
+
+      // 3. Keep only the validated object key + a local preview.
+      const uploaded: UploadedImage = {
+        key: upload.objectKey,
+        previewUrl: URL.createObjectURL(imageFile),
+        name: imageFile.name,
+      };
+      if (purpose === "thumbnail") {
+        setThumbnailImage(uploaded);
+      } else {
+        setPreviewImages((previous) => [...previous, uploaded].slice(0, MAX_PREVIEW_IMAGES));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image upload failed");
+    } finally {
+      setUploading(null);
+    }
+  };
+
   const submit = async () => {
-    if (submittingRef.current) return; // duplicate-submit protection
+    if (submittingRef.current || uploading) return; // duplicate-submit protection
     setError(null);
     setStatus(null);
 
@@ -127,6 +200,8 @@ export default function AddProductPage() {
           category,
           tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean),
           ...(thumbnail.trim() ? { thumbnail: thumbnail.trim() } : {}),
+          ...(thumbnailImage ? { thumbnailKey: thumbnailImage.key } : {}),
+          ...(previewImages.length > 0 ? { previewImageKeys: previewImages.map((image) => image.key) } : {}),
           fileId: upload.objectKey,
           fileType,
           fileSize: file!.size,
@@ -177,7 +252,77 @@ export default function AddProductPage() {
             </select>
 
             <Input placeholder="Tags (comma separated)" value={tags} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTags(e.target.value)} disabled={submitting} aria-label="Tags" />
-            <Input placeholder="Thumbnail URL/path (optional)" value={thumbnail} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setThumbnail(e.target.value)} disabled={submitting} aria-label="Thumbnail URL" />
+
+            {/* Thumbnail: private image upload (JPEG/PNG/WebP) or a legacy URL/path. */}
+            <div className="space-y-2 rounded-lg border border-border p-3">
+              <p className="text-sm text-muted-foreground">Thumbnail image (JPEG, PNG or WebP)</p>
+              {thumbnailImage ? (
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+                  <img src={thumbnailImage.previewUrl} alt="Thumbnail preview" className="h-16 w-16 rounded-lg object-cover" />
+                  <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{thumbnailImage.name}</span>
+                  <Button size="sm" variant="ghost" onClick={() => setThumbnailImage(null)} disabled={uploading !== null || submitting}>Remove</Button>
+                </div>
+              ) : (
+                <input
+                  type="file"
+                  accept=".jpeg,.jpg,.png,.webp"
+                  aria-label="Thumbnail image"
+                  disabled={uploading !== null || submitting}
+                  onChange={(event) => {
+                    const selected = event.target.files?.[0];
+                    if (selected) void uploadImage(selected, "thumbnail");
+                    event.target.value = "";
+                  }}
+                  className="block w-full text-sm text-muted-foreground"
+                />
+              )}
+              {uploading === "thumbnail" && (
+                <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Uploading thumbnail…</p>
+              )}
+              <Input placeholder="…or a thumbnail URL/path (legacy, optional)" value={thumbnail} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setThumbnail(e.target.value)} disabled={submitting} aria-label="Thumbnail URL" />
+            </div>
+
+            {/* Preview images (up to 5). */}
+            <div className="space-y-2 rounded-lg border border-border p-3">
+              <p className="text-sm text-muted-foreground">Preview images ({previewImages.length}/{MAX_PREVIEW_IMAGES})</p>
+              {previewImages.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {previewImages.map((image) => (
+                    <div key={image.key} className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+                      <img src={image.previewUrl} alt={image.name} className="h-16 w-16 rounded-lg object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setPreviewImages((previous) => previous.filter((entry) => entry.key !== image.key))}
+                        disabled={uploading !== null || submitting}
+                        className="absolute -right-1 -top-1 rounded-full bg-destructive px-1.5 text-xs text-white"
+                        aria-label={`Remove preview ${image.name}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {previewImages.length < MAX_PREVIEW_IMAGES && (
+                <input
+                  type="file"
+                  accept=".jpeg,.jpg,.png,.webp"
+                  aria-label="Preview images"
+                  disabled={uploading !== null || submitting}
+                  onChange={(event) => {
+                    const selected = event.target.files?.[0];
+                    if (selected) void uploadImage(selected, "preview");
+                    event.target.value = "";
+                  }}
+                  className="block w-full text-sm text-muted-foreground"
+                />
+              )}
+              {uploading === "preview" && (
+                <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Uploading preview…</p>
+              )}
+            </div>
 
             <div className="space-y-1">
               <label htmlFor="product-file" className="text-sm text-muted-foreground">Digital product file (max 50 MB)</label>
@@ -194,7 +339,7 @@ export default function AddProductPage() {
             {error && <p className="text-sm text-destructive">{error}</p>}
             {status && <p className="text-sm text-muted-foreground">{status}</p>}
 
-            <Button onClick={() => void submit()} disabled={submitting} className="w-full">
+            <Button onClick={() => void submit()} disabled={submitting || uploading !== null} className="w-full">
               {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               {submitting ? "Creating…" : "Create product"}
             </Button>
