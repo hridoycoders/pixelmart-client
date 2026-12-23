@@ -11,7 +11,7 @@ import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRequireRole } from "@/components/providers/auth-provider";
-import { ApiError, apiRequest, parseBdtToPoisha } from "@/lib/api";
+import { ApiError, apiRequest, parseBdtToPoisha, uploadSellerImage } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 
 const ALLOWED_FILE_TYPES = ["pdf", "zip", "png", "jpg", "jpeg", "mp3", "mp4", "epub", "txt"];
@@ -84,6 +84,7 @@ export default function AddProductPage() {
       if (discountPoisha > pricePoisha) return "Discount price cannot exceed the price.";
     }
     if (!category) return "Choose a category.";
+    if (!thumbnailImage) return "Upload a thumbnail image for your product.";
     if (!file) return "Select the digital product file.";
     const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
     if (!ALLOWED_FILE_TYPES.includes(extension)) return `Unsupported file type. Allowed: ${ALLOWED_FILE_TYPES.join(", ")}.`;
@@ -106,37 +107,8 @@ export default function AddProductPage() {
     setError(null);
     setUploading(purpose);
     try {
-      // 1. Server authorizes the upload and picks the object key.
-      const payload = await apiRequest<{ data: { upload: { uploadUrl: string; objectKey: string; headers: Record<string, string> } } }>(
-        "/api/seller/products/image-upload-url",
-        {
-          method: "POST",
-          body: {
-            fileName: imageFile.name,
-            fileType: extension,
-            fileSize: imageFile.size,
-            purpose,
-          },
-        }
-      );
-      const upload = payload.data.upload;
-
-      // 2. Direct private upload with the short-lived signed URL.
-      const putResponse = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        headers: upload.headers,
-        body: imageFile,
-      });
-      if (!putResponse.ok) {
-        throw new Error(`Image upload failed (${putResponse.status}). Storage may not be configured.`);
-      }
-
-      // 3. Keep only the validated object key + a local preview.
-      const uploaded: UploadedImage = {
-        key: upload.objectKey,
-        previewUrl: URL.createObjectURL(imageFile),
-        name: imageFile.name,
-      };
+      // Authorized private upload; only the validated key is retained.
+      const uploaded = await uploadSellerImage(imageFile, purpose);
       if (purpose === "thumbnail") {
         setThumbnailImage(uploaded);
       } else {
