@@ -5,6 +5,7 @@
 // persisted order allocations. Earnings are NOT a withdrawable balance.
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { DashboardTopNav } from "@/components/dashboard/top-nav";
 import { Table, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
@@ -179,11 +180,19 @@ function SellerOverview() {
 
   return (
     <section aria-labelledby="overview-heading" className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="overview-heading" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Overview</h2>
-        <Button variant="outline" size="sm" onClick={reload} disabled={state === "loading"}>
-          <RefreshCw className="size-3.5" aria-hidden="true" /> Refresh
-        </Button>
+        <span className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/dashboard/seller/products">My products</Link>
+          </Button>
+          <Button asChild size="sm">
+            <Link href="/dashboard/seller/products/new">Add product</Link>
+          </Button>
+          <Button variant="outline" size="sm" onClick={reload} disabled={state === "loading"}>
+            <RefreshCw className="size-3.5" aria-hidden="true" /> Refresh
+          </Button>
+        </span>
       </div>
 
       {state !== "ready" ? (

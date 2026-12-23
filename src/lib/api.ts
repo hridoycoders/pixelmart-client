@@ -174,3 +174,22 @@ export function formatBdt(poisha: number): string {
   const paisa = poisha % 100;
   return `BDT ${taka}.${String(paisa).padStart(2, "0")}`;
 }
+
+/**
+ * Parse a BDT taka input string ("1250.50") into integer poisha (125050)
+ * using string arithmetic only. Returns null for invalid input.
+ */
+export function parseBdtToPoisha(value: string): number | null {
+  const text = value.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) {
+    return null;
+  }
+  const [takaPart, decimalPart = ""] = text.split(".");
+  const taka = Number(takaPart);
+  const paisa = Number(decimalPart.padEnd(2, "0") || "0");
+  if (!Number.isSafeInteger(taka) || !Number.isSafeInteger(paisa)) {
+    return null;
+  }
+  const poisha = taka * 100 + paisa;
+  return Number.isSafeInteger(poisha) ? poisha : null;
+}
