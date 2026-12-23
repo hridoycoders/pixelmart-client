@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { useRequireRole } from "@/components/providers/auth-provider";
 import { apiRequest, formatBdt, parseBdtToPoisha } from "@/lib/api";
+import { apiBaseUrl } from "@/lib/site";
 import { Loader2, Plus } from "lucide-react";
 
 interface SellerProductRow {
@@ -173,12 +174,25 @@ export default function SellerProductsPage() {
                   {products.map((product) => (
                     <TableRow key={product._id}>
                       <TableCell className="max-w-64">
-                        {editingId === product._id ? (
-                          <Input value={editTitle} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditTitle(e.target.value)} aria-label="Edit title" />
-                        ) : (
-                          <span className="block truncate font-medium">{product.title}</span>
-                        )}
-                        <span className="block font-mono text-xs text-muted-foreground">{product._id.slice(-8)}</span>
+                        <span className="flex items-center gap-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- signed remote image via API proxy */}
+                          <img
+                            src={`${apiBaseUrl}/api/products/${product._id}/image/thumbnail`}
+                            alt=""
+                            className="h-10 w-10 rounded object-cover"
+                            onError={(event) => {
+                              event.currentTarget.src = "/placeholder-thumbnail.svg";
+                            }}
+                          />
+                          <span className="min-w-0">
+                            {editingId === product._id ? (
+                              <Input value={editTitle} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditTitle(e.target.value)} aria-label="Edit title" />
+                            ) : (
+                              <span className="block truncate font-medium">{product.title}</span>
+                            )}
+                            <span className="block font-mono text-xs text-muted-foreground">{product._id.slice(-8)}</span>
+                          </span>
+                        </span>
                       </TableCell>
                       <TableCell className="text-right">
                         {editingId === product._id ? (

@@ -20,6 +20,68 @@ interface Product {
   seller?: string;
 }
 
+interface ProductImageData {
+  thumbnail: { url: string; expiresAt: string } | null;
+  previews: Array<{ index: number; url: string; expiresAt: string }>;
+  placeholder: string;
+}
+
+/**
+ * Secure image gallery: signed URLs are fetched from the API on mount and
+ * never persisted. Expired/broken images fall back to the placeholder.
+ */
+function ProductImages({ productId }: { productId: string }) {
+  const [images, setImages] = useState<ProductImageData | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const payload = await apiRequest<{ data: { images: ProductImageData } }>(`/api/products/${productId}/images`);
+        if (!cancelled) setImages(payload.data.images);
+      } catch {
+        if (!cancelled) setImages(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [productId]);
+
+  const placeholder = images?.placeholder ?? "/placeholder-thumbnail.svg";
+  const mainUrl = images?.thumbnail?.url ?? placeholder;
+
+  return (
+    <div className="space-y-2">
+      {/* eslint-disable-next-line @next/next/no-img-element -- signed remote image */}
+      <img
+        src={mainUrl}
+        alt=""
+        className="h-56 w-full rounded-xl object-cover sm:h-72"
+        onError={(event) => {
+          if (!event.currentTarget.src.endsWith(placeholder)) event.currentTarget.src = placeholder;
+        }}
+      />
+      {images && images.previews.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {images.previews.map((preview) => (
+            // eslint-disable-next-line @next/next/no-img-element -- signed remote image
+            <img
+              key={preview.index}
+              src={preview.url}
+              alt={`Preview ${preview.index + 1}`}
+              className="h-16 w-16 rounded-lg object-cover"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
   const productId = typeof params?.id === "string" ? params.id : "";
@@ -64,6 +126,7 @@ export default function ProductDetailPage() {
                 <CardTitle>{product.title}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
+                <ProductImages productId={productId} />
                 {product.shortDescription && <p className="text-sm text-muted-foreground">{product.shortDescription}</p>}
                 <p className="text-xl font-semibold text-primary">{formatBdt(product.price)}</p>
                 <div className="flex flex-wrap items-center gap-3">
