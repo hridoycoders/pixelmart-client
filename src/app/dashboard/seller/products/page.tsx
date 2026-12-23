@@ -3,14 +3,14 @@
 // My Products: seller-only product list with pagination, status filters,
 // inline editing and soft deletion (uses the existing seller product APIs).
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { useRequireRole } from "@/components/providers/auth-provider";
-import { apiRequest, formatBdt, parseBdtToPoisha } from "@/lib/api";
+import { apiRequest, formatBdt, parseBdtToPoisha, uploadSellerImage } from "@/lib/api";
 import { apiBaseUrl } from "@/lib/site";
 import { Loader2, Plus } from "lucide-react";
 
@@ -22,6 +22,8 @@ interface SellerProductRow {
   approvalStatus: "pending" | "approved" | "rejected";
   active: boolean;
   createdAt: string;
+  thumbnailKey?: string | null;
+  previewImageKeys?: string[];
 }
 
 interface Meta {
@@ -46,6 +48,9 @@ export default function SellerProductsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editPrice, setEditPrice] = useState("");
+  const [editThumbnailKey, setEditThumbnailKey] = useState<string | null>(null);
+  const [editPreviewKeys, setEditPreviewKeys] = useState<string[]>([]);
+  const [imageBusy, setImageBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -73,23 +78,73 @@ export default function SellerProductsPage() {
     setEditingId(product._id);
     setEditTitle(product.title);
     setEditPrice((product.price / 100).toFixed(2));
+    setEditThumbnailKey(product.thumbnailKey ?? null);
+    setEditPreviewKeys(product.previewImageKeys ?? []);
+    setError(null);
   };
 
-  const saveEdit = async (productId: string) => {
-    if (busyId) return;
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditThumbnailKey(null);
+    setEditPreviewKeys([]);
+  };
+
+  const uploadEditImage = async (file: File, purpose: "thumbnail" | "preview") => {
+    if (imageBusy) return; // duplicate-upload protection
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!["jpeg", "jpg", "png", "webp"].includes(extension)) {
+      setError("Unsupported image type. Use JPEG, PNG or WebP.");
+      return;
+    }
+    if (purpose === "preview" && editPreviewKeys.length >= 5) {
+      setError("At most 5 preview images are allowed.");
+      return;
+    }
+    setImageBusy(true);
+    setError(null);
+    try {
+      const uploaded = await uploadSellerImage(file, purpose);
+      if (purpose === "thumbnail") {
+        setEditThumbnailKey(uploaded.key);
+      } else {
+        setEditPreviewKeys((previous) => [...new Set([...previous, uploaded.key])].slice(0, 5));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image upload failed");
+    } finally {
+      setImageBusy(false);
+    }
+  };
+
+  const saveEdit = async (product: SellerProductRow) => {
+    if (busyId || imageBusy) return;
     const pricePoisha = parseBdtToPoisha(editPrice);
     if (pricePoisha === null) {
       setError("Enter a valid price in BDT.");
       return;
     }
-    setBusyId(productId);
+
+    const imagesChanged =
+      (editThumbnailKey ?? null) !== (product.thumbnailKey ?? null) ||
+      JSON.stringify(editPreviewKeys) !== JSON.stringify(product.previewImageKeys ?? []);
+
+    setBusyId(product._id);
     setError(null);
     try {
-      await apiRequest(`/api/seller/products/${productId}`, {
+      await apiRequest(`/api/seller/products/${product._id}`, {
         method: "PATCH",
-        body: { title: editTitle.trim(), price: pricePoisha },
+        body: {
+          title: editTitle.trim(),
+          price: pricePoisha,
+          ...(imagesChanged
+            ? {
+                ...(editThumbnailKey ? { thumbnailKey: editThumbnailKey } : {}),
+                previewImageKeys: editPreviewKeys,
+              }
+            : {}),
+        },
       });
-      setEditingId(null);
+      cancelEdit();
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update product");
@@ -172,7 +227,8 @@ export default function SellerProductsPage() {
                 </TableHead>
                 <TableBody>
                   {products.map((product) => (
-                    <TableRow key={product._id}>
+                    <Fragment key={product._id}>
+                    <TableRow>
                       <TableCell className="max-w-64">
                         <span className="flex items-center gap-2">
                           {/* eslint-disable-next-line @next/next/no-img-element -- signed remote image via API proxy */}
@@ -207,8 +263,8 @@ export default function SellerProductsPage() {
                         <span className="flex justify-end gap-1">
                           {editingId === product._id ? (
                             <>
-                              <Button size="sm" onClick={() => void saveEdit(product._id)} disabled={busyId === product._id}>Save</Button>
-                              <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>Cancel</Button>
+                              <Button size="sm" onClick={() => void saveEdit(product)} disabled={busyId === product._id || imageBusy}>Save</Button>
+                              <Button size="sm" variant="ghost" onClick={cancelEdit} disabled={busyId === product._id}>Cancel</Button>
                             </>
                           ) : (
                             <>
@@ -219,6 +275,93 @@ export default function SellerProductsPage() {
                         </span>
                       </TableCell>
                     </TableRow>
+
+                    {editingId === product._id && (
+                      <TableRow>
+                        <TableCell colSpan={5} className="bg-background">
+                          <div className="space-y-3 p-2">
+                            <div className="flex flex-wrap items-center gap-4">
+                              <div>
+                                <p className="mb-1 text-xs text-muted-foreground">Thumbnail</p>
+                                {/* eslint-disable-next-line @next/next/no-img-element -- signed remote image via API proxy */}
+                                <img
+                                  src={editThumbnailKey ? `${apiBaseUrl}/api/products/${product._id}/image/thumbnail` : "/placeholder-thumbnail.svg"}
+                                  alt="Thumbnail"
+                                  className="h-16 w-16 rounded object-cover"
+                                  onError={(event) => { event.currentTarget.src = "/placeholder-thumbnail.svg"; }}
+                                />
+                              </div>
+                              <label className="text-sm text-muted-foreground">
+                                Replace thumbnail (JPEG/PNG/WebP)
+                                <input
+                                  type="file"
+                                  accept=".jpeg,.jpg,.png,.webp"
+                                  disabled={imageBusy || busyId === product._id}
+                                  onChange={(event) => {
+                                    const selected = event.target.files?.[0];
+                                    if (selected) void uploadEditImage(selected, "thumbnail");
+                                    event.target.value = "";
+                                  }}
+                                  className="block text-xs"
+                                  aria-label="Replace thumbnail"
+                                />
+                              </label>
+                              {imageBusy && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />}
+                            </div>
+
+                            <div>
+                              <p className="mb-1 text-xs text-muted-foreground">Preview images ({editPreviewKeys.length}/5)</p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {editPreviewKeys.map((key) => {
+                                  const savedIndex = (product.previewImageKeys ?? []).indexOf(key);
+                                  return (
+                                    <div key={key} className="relative">
+                                      {savedIndex >= 0 ? (
+                                        // eslint-disable-next-line @next/next/no-img-element -- signed remote image via API proxy
+                                        <img
+                                          src={`${apiBaseUrl}/api/products/${product._id}/image/preview-${savedIndex}`}
+                                          alt="Preview"
+                                          className="h-14 w-14 rounded object-cover"
+                                          onError={(event) => { event.currentTarget.src = "/placeholder-thumbnail.svg"; }}
+                                        />
+                                      ) : (
+                                        <span className="flex h-14 w-14 items-center justify-center rounded border border-border text-[10px] text-muted-foreground">New</span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditPreviewKeys((previous) => previous.filter((entry) => entry !== key))}
+                                        disabled={imageBusy || busyId === product._id}
+                                        className="absolute -right-1 -top-1 rounded-full bg-destructive px-1.5 text-xs text-white"
+                                        aria-label="Remove preview image"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+                                {editPreviewKeys.length < 5 && (
+                                  <input
+                                    type="file"
+                                    accept=".jpeg,.jpg,.png,.webp"
+                                    disabled={imageBusy || busyId === product._id}
+                                    onChange={(event) => {
+                                      const selected = event.target.files?.[0];
+                                      if (selected) void uploadEditImage(selected, "preview");
+                                      event.target.value = "";
+                                    }}
+                                    className="text-xs"
+                                    aria-label="Add preview image"
+                                  />
+                                )}
+                              </div>
+                            </div>
+
+                            <p className="text-xs text-muted-foreground">Saved images are shown after saving and refreshing. Only validated private keys are stored.</p>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    </Fragment>
                   ))}
                   {products.length === 0 && (
                     <TableRow>

@@ -163,6 +163,41 @@ export function getSafeGatewayUrl(raw: unknown): string | null {
 }
 
 /**
+ * Upload a seller image through the authorized private flow:
+ * 1. request a presigned upload URL from the API (server picks the key),
+ * 2. PUT the file directly to private S3,
+ * 3. return the validated object key plus a local preview URL.
+ *
+ * Only the returned key is ever submitted with a product - never a URL.
+ */
+export async function uploadSellerImage(
+  file: File,
+  purpose: "thumbnail" | "preview"
+): Promise<{ key: string; previewUrl: string; name: string }> {
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const payload = await apiRequest<{
+    data: { upload: { uploadUrl: string; objectKey: string; headers: Record<string, string> } };
+  }>("/api/seller/products/image-upload-url", {
+    method: "POST",
+    body: { fileName: file.name, fileType: extension, fileSize: file.size, purpose },
+  });
+
+  const upload = payload.data.upload;
+  const putResponse = await fetch(upload.uploadUrl, {
+    method: "PUT",
+    headers: upload.headers,
+    body: file,
+  });
+  if (!putResponse.ok) {
+    throw new ApiError(`Image upload failed (${putResponse.status}). Storage may not be configured.`, {
+      status: putResponse.status,
+    });
+  }
+
+  return { key: upload.objectKey, previewUrl: URL.createObjectURL(file), name: file.name };
+}
+
+/**
  * Format an integer BDT poisha amount for display without floating point.
  * 125050 -> "BDT 1250.50"
  */
