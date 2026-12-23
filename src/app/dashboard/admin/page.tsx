@@ -8,7 +8,7 @@ import { Table, TableHead, TableBody, TableRow, TableCell } from "@/components/u
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { usePixelMartTheme } from "@/components/providers/theme-provider";
-import { useRequireRole } from "@/components/providers/auth-provider";
+import { useRequireRole, useAuth } from "@/components/providers/auth-provider";
 import { apiRequest, formatBdt } from "@/lib/api";
 
 interface AdminStats {
@@ -89,6 +89,7 @@ interface AdminUserRow {
 }
 
 function UsersTable() {
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [page, setPage] = useState(1);
@@ -139,6 +140,21 @@ function UsersTable() {
       setReloadKey((key) => key + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : `Could not ${action} user`);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const changeRole = async (user: AdminUserRow, newRole: string) => {
+    if (busyId || newRole === user.role) return;
+    if (!window.confirm(`Change ${user.email ?? user.id} from "${user.role}" to "${newRole}"?`)) return;
+    setBusyId(user.id);
+    setError(null);
+    try {
+      await apiRequest(`/api/admin/users/${user.id}/role`, { method: "PATCH", body: { role: newRole } });
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not change role");
     } finally {
       setBusyId(null);
     }
@@ -204,9 +220,23 @@ function UsersTable() {
                   </span>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button size="sm" variant="outline" disabled={busyId === user.id} onClick={() => void toggleBlock(user)}>
-                    {user.isBlocked ? "Unblock" : "Block"}
-                  </Button>
+                  <span className="flex flex-wrap items-center justify-end gap-1">
+                    <select
+                      value={user.role}
+                      onChange={(e) => void changeRole(user, e.target.value)}
+                      disabled={busyId === user.id || user.id === currentUser?.id}
+                      className="rounded-lg border border-border bg-background px-1.5 py-1 text-xs"
+                      aria-label={`Change role for ${user.email ?? user.id}`}
+                      title={user.id === currentUser?.id ? "You cannot change your own role" : "Change role"}
+                    >
+                      <option value="buyer">buyer</option>
+                      <option value="seller">seller</option>
+                      <option value="admin">admin</option>
+                    </select>
+                    <Button size="sm" variant="outline" disabled={busyId === user.id} onClick={() => void toggleBlock(user)}>
+                      {user.isBlocked ? "Unblock" : "Block"}
+                    </Button>
+                  </span>
                 </TableCell>
               </TableRow>
             ))}
@@ -386,6 +416,7 @@ interface AdminReviewRow {
   rating: number;
   content?: string;
   moderationStatus: "pending" | "approved" | "rejected";
+  moderationReason?: string | null;
   verifiedPurchase: boolean;
   createdAt: string;
 }
@@ -428,10 +459,20 @@ function ReviewModerationTable() {
 
   const moderate = async (reviewId: string, moderationStatus: "approved" | "rejected" | "pending") => {
     if (busyId) return;
+    // A reason is required when rejecting or hiding a review.
+    let reason: string | undefined;
+    if (moderationStatus !== "approved") {
+      const input = window.prompt("Moderation reason (required, 3-500 characters):");
+      if (!input || input.trim().length < 3) return;
+      reason = input.trim();
+    }
     setBusyId(reviewId);
     setError(null);
     try {
-      await apiRequest(`/api/admin/reviews/${reviewId}/moderate`, { method: "PATCH", body: { moderationStatus } });
+      await apiRequest(`/api/admin/reviews/${reviewId}/moderate`, {
+        method: "PATCH",
+        body: { moderationStatus, ...(reason ? { reason } : {}) },
+      });
       setReloadKey((key) => key + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not moderate review");
@@ -488,6 +529,9 @@ function ReviewModerationTable() {
                 </TableCell>
                 <TableCell className="text-center">
                   <span className="status-badge">{review.moderationStatus}</span>
+                  {review.moderationReason && (
+                    <span className="block max-w-32 truncate text-xs text-muted-foreground" title={review.moderationReason}>{review.moderationReason}</span>
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
                   <span className="flex justify-end gap-1">
