@@ -46,6 +46,8 @@ export default function BuyerDashboard() {
   const [ordersState, setOrdersState] = useState<LoadState>("loading");
   const [details, setDetails] = useState<OrderDetail | null>(null);
   const [detailsLoadingId, setDetailsLoadingId] = useState<string | null>(null);
+  const [downloadingProductId, setDownloadingProductId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchProducts() {
@@ -90,16 +92,42 @@ export default function BuyerDashboard() {
     if (detailsLoadingId) return; // duplicate-request protection
     if (details?.id === orderId) {
       setDetails(null);
+      setDownloadError(null);
       return;
     }
     setDetailsLoadingId(orderId);
     try {
       const payload = await apiRequest<{ data: { order: OrderDetail } }>(`/api/buyer/orders/${orderId}`);
       setDetails(payload.data.order);
+      setDownloadError(null);
     } catch {
       setDetails(null);
     } finally {
       setDetailsLoadingId(null);
+    }
+  };
+
+  /**
+   * Request an authorized, short-lived download link for a paid order item.
+   * The signed URL is opened immediately and never stored.
+   */
+  const downloadItem = async (orderId: string, productId: string) => {
+    if (downloadingProductId) return; // duplicate-request protection
+    setDownloadingProductId(productId);
+    setDownloadError(null);
+    try {
+      const payload = await apiRequest<{ data: { download: { downloadUrl: string } } }>(
+        `/api/buyer/orders/${orderId}/items/${productId}/download`
+      );
+      const url = payload.data?.download?.downloadUrl;
+      if (typeof url !== "string" || !url.startsWith("https://")) {
+        throw new Error("The server returned an invalid download link.");
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : "Download failed");
+    } finally {
+      setDownloadingProductId(null);
     }
   };
 
@@ -182,10 +210,28 @@ export default function BuyerDashboard() {
                               <span className="min-w-0 truncate text-muted-foreground">
                                 {item.productTitle !== "Unknown" ? item.productTitle : item.productId} × {item.quantity}
                               </span>
-                              <span className="whitespace-nowrap font-medium text-foreground">{formatBdt(item.lineSubtotal)}</span>
+                              <span className="flex items-center gap-2">
+                                <span className="whitespace-nowrap font-medium text-foreground">{formatBdt(item.lineSubtotal)}</span>
+                                {details.paymentStatus === "completed" ? (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => void downloadItem(details.id, item.productId)}
+                                    disabled={downloadingProductId === item.productId}
+                                  >
+                                    {downloadingProductId === item.productId ? (
+                                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                                    ) : null}
+                                    Download
+                                  </Button>
+                                ) : (
+                                  <span className="whitespace-nowrap text-xs text-muted-foreground">After payment</span>
+                                )}
+                              </span>
                             </li>
                           ))}
                         </ul>
+                        {downloadError && <p className="text-xs text-destructive">{downloadError}</p>}
                         <div className="flex items-center justify-between border-t border-border/70 pt-2 text-xs text-muted-foreground">
                           <span>Subtotal: {formatBdt(details.subtotal)}</span>
                           <span>Platform fee (from seller proceeds): {formatBdt(details.platformCommission)}</span>
