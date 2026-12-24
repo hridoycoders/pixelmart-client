@@ -1,96 +1,68 @@
-"use client";
-
 import * as React from "react";
+import { cn } from "@/lib/utils";
 
-type CardHeaderProps = {
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-};
+export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card"
+      className={cn(
+        "rounded-2xl border border-border bg-card text-card-foreground shadow-card",
+        className
+      )}
+      {...props}
+    />
+  );
+}
 
-type CardContentProps = {
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-};
+export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card-header"
+      className={cn("flex flex-col gap-1.5 p-5 sm:p-6", className)}
+      {...props}
+    />
+  );
+}
 
-type CardTitleProps = {
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-};
+export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h3
+      data-slot="card-title"
+      className={cn("font-display text-lg leading-tight font-semibold tracking-tight", className)}
+      {...props}
+    />
+  );
+}
 
-export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  function Card({ className, children, ...props }) {
-    return (
-      <div
-        className={className}
-        style={{
-          background: "var(--card)",
-          border: "var(--border)",
-          borderRadius: "var(--radius-md)",
-          ...props.style,
-        }}
-      >
-        {children}
-      </div>
-    );
-  }
-);
+export function CardDescription({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLParagraphElement>) {
+  return (
+    <p
+      data-slot="card-description"
+      className={cn("text-sm leading-relaxed text-muted-foreground", className)}
+      {...props}
+    />
+  );
+}
 
-Card.displayName = "Card";
+export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card-content"
+      className={cn("p-5 pt-0 sm:p-6 sm:pt-0", className)}
+      {...props}
+    />
+  );
+}
 
-export const CardHeader = React.forwardRef<HTMLDivElement, CardHeaderProps>(
-  function CardHeader({ className, children, style, ...props }) {
-    return (
-      <div
-        className={className}
-        style={{
-          padding: "var(--radius-sm)",
-          ...style,
-        }}
-      >
-        {children}
-      </div>
-    );
-  }
-);
-
-CardHeader.displayName = "CardHeader";
-
-export const CardContent = React.forwardRef<HTMLDivElement, CardContentProps>(
-  function CardContent({ className, children, style, ...props }) {
-    return (
-      <div
-        className={className}
-        style={{
-          padding: "var(--radius-sm)",
-          ...style,
-        }}
-      >
-        {children}
-      </div>
-    );
-  }
-);
-
-CardContent.displayName = "CardContent";
-
-export const CardTitle = React.forwardRef<HTMLElement, CardTitleProps>(
-  function CardTitle({ className, children, style, ...props }) {
-    return (
-      <h3
-        className={className}
-        style={{
-          fontSize: "1.25rem",
-          fontWeight: "600",
-          ...style,
-        }}
-      >
-        {children}
-      </h3>
-    );
-  }
-);
-
-CardTitle.displayName = "CardTitle";
+export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card-footer"
+      className={cn("flex items-center gap-3 p-5 pt-0 sm:p-6 sm:pt-0", className)}
+      {...props}
+    />
+  );
+}

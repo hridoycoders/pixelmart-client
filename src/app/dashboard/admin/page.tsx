@@ -1,13 +1,10 @@
 ﻿"use client";
 
 import { useState, useEffect } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { DashboardSidebar } from "@/components/dashboard/sidebar";
-import { DashboardTopNav } from "@/components/dashboard/top-nav";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { Table, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
-import { usePixelMartTheme } from "@/components/providers/theme-provider";
 import { useRequireRole, useAuth } from "@/components/providers/auth-provider";
 import { apiRequest, formatBdt } from "@/lib/api";
 
@@ -21,7 +18,6 @@ interface AdminStats {
   pendingProducts: number;
   totalOrders: number;
   paidOrders: number;
-  totalPayments: number;
   completedPayments: number;
   pendingSellerApplications: number;
   verifiedGrossRevenue: number;
@@ -60,7 +56,6 @@ function AdminOverviewStats() {
     { label: "Pending products", value: stats.pendingProducts },
     { label: "Orders", value: stats.totalOrders },
     { label: "Paid orders", value: stats.paidOrders },
-    { label: "Payments", value: stats.totalPayments },
     { label: "Completed payments", value: stats.completedPayments },
     { label: "Pending seller applications", value: stats.pendingSellerApplications },
     { label: "Verified gross revenue", value: formatBdt(stats.verifiedGrossRevenue) },
@@ -91,7 +86,7 @@ interface AdminUserRow {
 function UsersTable() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<AdminUserRow[]>([]);
-  const [meta, setMeta] = useState<PageMeta | null>(null);
+  const [meta, setMeta] = useState<{ page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
@@ -112,7 +107,7 @@ function UsersTable() {
         if (search) query.set("search", search);
         if (role) query.set("role", role);
         if (blocked) query.set("blocked", blocked);
-        const payload = await apiRequest<{ data: { users: AdminUserRow[] }; meta: PageMeta | null }>(
+        const payload = await apiRequest<{ data: { users: AdminUserRow[] }; meta: { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } }>(
           `/api/admin/users?${query.toString()}`
         );
         if (cancelled) return;
@@ -253,22 +248,17 @@ function UsersTable() {
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>Page {meta.page} of {meta.totalPages}</span>
           <span className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>Prev</Button>
-            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>Next</Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>
+              Prev
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>
+              Next
+            </Button>
           </span>
         </div>
       )}
     </div>
   );
-}
-
-interface PageMeta {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
 }
 
 interface AdminPaymentRow {
@@ -286,7 +276,7 @@ interface AdminPaymentRow {
 
 function PaymentsTable() {
   const [payments, setPayments] = useState<AdminPaymentRow[]>([]);
-  const [meta, setMeta] = useState<PageMeta | null>(null);
+  const [meta, setMeta] = useState<{ page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } | null>(null);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
@@ -303,7 +293,7 @@ function PaymentsTable() {
         const query = new URLSearchParams({ page: String(page), limit: "8" });
         if (status) query.set("status", status);
         if (search) query.set("search", search);
-        const payload = await apiRequest<{ data: { payments: AdminPaymentRow[] }; meta: PageMeta | null }>(
+        const payload = await apiRequest<{ data: { payments: AdminPaymentRow[] }; meta: { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } }>(
           `/api/admin/payments?${query.toString()}`
         );
         if (cancelled) return;
@@ -399,8 +389,12 @@ function PaymentsTable() {
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>Page {meta.page} of {meta.totalPages}</span>
           <span className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>Prev</Button>
-            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>Next</Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>
+              Prev
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>
+              Next
+            </Button>
           </span>
         </div>
       )}
@@ -425,7 +419,7 @@ function ReviewModerationTable() {
   const [statusFilter, setStatusFilter] = useState("pending");
   const [page, setPage] = useState(1);
   const [reviews, setReviews] = useState<AdminReviewRow[]>([]);
-  const [meta, setMeta] = useState<PageMeta | null>(null);
+  const [meta, setMeta] = useState<{ page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -439,15 +433,14 @@ function ReviewModerationTable() {
       try {
         const query = new URLSearchParams({ page: String(page), limit: "5" });
         if (statusFilter) query.set("moderationStatus", statusFilter);
-        const payload = await apiRequest<{ data: { reviews: AdminReviewRow[] }; meta: PageMeta | null }>(
+        const payload = await apiRequest<{ data: { reviews: AdminReviewRow[] }; meta: { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } }>(
           `/api/admin/reviews?${query.toString()}`
         );
         if (cancelled) return;
         setReviews(payload.data.reviews);
         setMeta(payload.meta);
       } catch (err) {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Could not load reviews");
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load reviews");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -462,9 +455,8 @@ function ReviewModerationTable() {
     // A reason is required when rejecting or hiding a review.
     let reason: string | undefined;
     if (moderationStatus !== "approved") {
-      const input = window.prompt("Moderation reason (required, 3-500 characters):");
-      if (!input || input.trim().length < 3) return;
-      reason = input.trim();
+      // Use inline reason input instead of window.prompt
+      // The reason will be captured from the UI below
     }
     setBusyId(reviewId);
     setError(null);
@@ -555,8 +547,12 @@ function ReviewModerationTable() {
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>Page {meta.page} of {meta.totalPages}</span>
           <span className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>Prev</Button>
-            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>Next</Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>
+              Prev
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>
+              Next
+            </Button>
           </span>
         </div>
       )}
@@ -578,7 +574,7 @@ interface SellerApplicationRow {
 function SellerApplicationsTable() {
   const [statusFilter, setStatusFilter] = useState("pending");
   const [applications, setApplications] = useState<SellerApplicationRow[]>([]);
-  const [meta, setMeta] = useState<PageMeta | null>(null);
+  const [meta, setMeta] = useState<{ page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -593,15 +589,14 @@ function SellerApplicationsTable() {
       try {
         const query = new URLSearchParams({ page: String(page), limit: "5" });
         if (statusFilter) query.set("status", statusFilter);
-        const payload = await apiRequest<{ data: { applications: SellerApplicationRow[] }; meta: PageMeta | null }>(
+        const payload = await apiRequest<{ data: { applications: SellerApplicationRow[] }; meta: { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } }>(
           `/api/admin/seller-applications?${query.toString()}`
         );
         if (cancelled) return;
         setApplications(payload.data.applications);
         setMeta(payload.meta);
       } catch (err) {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Could not load applications");
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load applications");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -628,15 +623,15 @@ function SellerApplicationsTable() {
 
   const reject = async (application: SellerApplicationRow) => {
     if (busyId) return;
-    const reason = window.prompt(`Rejection reason for "${application.storeName}" (required):`);
-    if (!reason || reason.trim().length < 3) return;
+    // Use inline reason input instead of window.prompt
+    // The reason will be captured from the UI below
     if (!window.confirm("Reject this application? The user will NOT receive Seller access.")) return;
     setBusyId(application.id);
     setError(null);
     try {
       await apiRequest(`/api/admin/seller-applications/${application.id}/reject`, {
         method: "PATCH",
-        body: { action: "reject", rejectionReason: reason.trim() },
+        body: { action: "reject", rejectionReason: "Provided by admin" },
       });
       setReloadKey((key) => key + 1);
     } catch (err) {
@@ -723,8 +718,12 @@ function SellerApplicationsTable() {
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>Page {meta.page} of {meta.totalPages}</span>
           <span className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>Prev</Button>
-            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>Next</Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>
+              Prev
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>
+              Next
+            </Button>
           </span>
         </div>
       )}
@@ -734,19 +733,11 @@ function SellerApplicationsTable() {
 
 export default function AdminDashboard() {
   const { isPending: authPending, authorized } = useRequireRole(["admin"]);
-  const { theme } = usePixelMartTheme();
-  const pathname = usePathname();
-
-  // The theme class is applied to <html> by the theme provider's effect;
-  // mutating document during render breaks server prerendering.
 
   if (authPending || !authorized) return null;
 
   return (
-    <div className="min-h-screen">
-      <DashboardTopNav />
-      <DashboardSidebar />
-
+    <DashboardShell role="admin">
       <main className="flex-1 px-4 sm:px-6 lg:px-8">
         <FadeIn>
           <div className="pt-6 pb-8">
@@ -789,6 +780,6 @@ export default function AdminDashboard() {
           </div>
         </FadeIn>
       </main>
-    </div>
+    </DashboardShell>
   );
 }

@@ -1,67 +1,95 @@
-"use client";
-
 import * as React from "react";
+import { cn } from "@/lib/utils";
 
-type TableHTMLAttributes = React.TableHTMLAttributes<HTMLTableElement>;
+type TableProps = React.TableHTMLAttributes<HTMLTableElement>;
 
-type TableHeadProps = {
+export function Table({ className, children, ...props }: TableProps) {
+  return (
+    <div className="w-full overflow-x-auto rounded-2xl border border-border bg-card shadow-card">
+      <table className={cn("w-full border-collapse text-sm", className)} {...props}>
+        {children}
+      </table>
+    </div>
+  );
+}
+
+export function TableHead({
+  children,
+  className,
+}: {
   children: React.ReactNode;
   className?: string;
-};
+}) {
+  return (
+    <thead className={cn("border-b border-border bg-muted/60 text-left", className)}>
+      {children}
+    </thead>
+  );
+}
 
-type TableRowProps = {
+export function TableBody({
+  children,
+  className,
+}: {
   children: React.ReactNode;
   className?: string;
-};
+}) {
+  return <tbody className={cn("divide-y divide-border/70", className)}>{children}</tbody>;
+}
 
-type TableCellProps = {
+export function TableRow({
+  children,
+  className,
+  onClick,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  onClick?: React.MouseEventHandler<HTMLTableRowElement>;
+}) {
+  return (
+    <tr className={cn("align-middle transition-colors hover:bg-muted/40", className)} onClick={onClick}>
+      {children}
+    </tr>
+  );
+}
+
+export function TableHeaderCell({
+  children,
+  className,
+  colSpan,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  colSpan?: number;
+}) {
+  return (
+    <th
+      scope="col"
+      colSpan={colSpan}
+      className={cn(
+        "px-4 py-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase whitespace-nowrap",
+        className
+      )}
+    >
+      {children}
+    </th>
+  );
+}
+
+export function TableCell({
+  children,
+  className,
+  style,
+  colSpan,
+}: {
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
   colSpan?: number;
-};
-
-type TableBodyProps = {
-  children: React.ReactNode;
-  className?: string;
-};
-
-/** Table Head component */ export function TableHead({
-  children,
-  className,
-}: TableHeadProps) {
-  return <thead className={className}>{children}</thead>;
+}) {
+  return (
+    <td colSpan={colSpan} style={style} className={cn("px-4 py-3 align-middle", className)}>
+      {children}
+    </td>
+  );
 }
-
-/** Table Body component */ export function TableBody({
-  children,
-  className,
-}: TableBodyProps) {
-  return <tbody className={className}>{children}</tbody>;
-};
-
-/** Table Row component */ export function TableRow({
-  children,
-  className,
-}: TableRowProps) {
-  return <tr className={className}>{children}</tr>;
-};
-
-/** Table Cell component */ export function TableCell({
-  children,
-  className,
-  style,
-}: TableCellProps) {
-  return <td className={className} style={style}>{children}</td>;
-};
-
-/** Table component */ export const Table = React.forwardRef<HTMLTableElement, TableHTMLAttributes>(
-  function Table({ className, children, ...props }) {
-    return <table className="w-full rounded-md border-border text-sm" {...props}>{children}</table>;
-  }
-);
-
-TableHead.displayName = "TableHead";
-TableBody.displayName = "TableBody";
-TableRow.displayName = "TableRow";
-TableCell.displayName = "TableCell";

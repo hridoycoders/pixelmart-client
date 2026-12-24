@@ -1,13 +1,28 @@
 export const siteConfig = {
   name: "PixelMart",
-  tagline: "Multi-vendor digital product marketplace",
+  tagline: "Digital products from independent creators",
   description:
-    "PixelMart is a multi-vendor digital product marketplace for creators and buyers. The Phase 1 infrastructure foundation is in place; marketplace features arrive in later phases.",
+    "PixelMart is a multi-vendor digital marketplace where independent creators sell templates, plugins, design assets and more. Secure BDT checkout, instant downloads and creator dashboards.",
   navigation: [
-    { label: "Overview", href: "/#overview" },
-    { label: "Capabilities", href: "/#capabilities" },
-    { label: "Phase 1", href: "/#phase-1" },
+    { label: "Explore", href: "/explore" },
+    { label: "Become a seller", href: "/become-seller" },
+    { label: "About", href: "/about" },
   ],
+  footer: {
+    marketplace: [
+      { label: "Explore products", href: "/explore" },
+      { label: "Become a seller", href: "/become-seller" },
+      { label: "Your cart", href: "/cart" },
+    ],
+    company: [
+      { label: "About PixelMart", href: "/about" },
+      { label: "Contact", href: "/contact" },
+    ],
+    legal: [
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms & Conditions", href: "/terms" },
+    ],
+  },
   repositories: {
     client: "https://github.com/hridoycoders/pixelmart-client",
     server: "https://github.com/hridoycoders/pixelmart-server",

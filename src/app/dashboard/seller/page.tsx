@@ -1,15 +1,9 @@
 ﻿"use client";
 
-// Seller dashboard: real, database-backed sales and earnings.
-// All figures come from the backend seller dashboard APIs, derived from
-// persisted order allocations. Earnings are NOT a withdrawable balance.
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { DashboardSidebar } from "@/components/dashboard/sidebar";
-import { DashboardTopNav } from "@/components/dashboard/top-nav";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { Table, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
-import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
 import { PaymentStatusBadge, OrderStatusBadge } from "@/components/orders/order-status-badges";
 import { useRequireRole } from "@/components/providers/auth-provider";
@@ -83,6 +77,17 @@ interface PerformanceRow {
 
 interface PerformanceData {
   products: PerformanceRow[];
+}
+
+interface SellerReviewRow {
+  id: string;
+  productId: string;
+  productTitle: string | null;
+  rating: number;
+  content?: string;
+  moderationStatus: "pending" | "approved" | "rejected";
+  verifiedPurchase: boolean;
+  createdAt: string;
 }
 
 /**
@@ -381,7 +386,7 @@ function SellerEarnings() {
 
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-medium text-foreground">Monthly sales &amp; earnings</h3>
+              <h3 className="text-sm font-medium text-foreground">Monthly sales & earnings</h3>
               <div className="flex items-center gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1"><span className="inline-block size-2.5 rounded-sm bg-primary" aria-hidden="true" /> Gross</span>
                 <span className="flex items-center gap-1"><span className="inline-block size-2.5 rounded-sm bg-emerald-500" aria-hidden="true" /> Net</span>
@@ -494,17 +499,6 @@ function SellerProductPerformance() {
 // Reviews on this seller's products
 // ============================================================
 
-interface SellerReviewRow {
-  id: string;
-  productId: string;
-  productTitle: string | null;
-  rating: number;
-  content?: string;
-  moderationStatus: "pending" | "approved" | "rejected";
-  verifiedPurchase: boolean;
-  createdAt: string;
-}
-
 function SellerReviews() {
   const { data, state, error, reload } = useDashboardResource<{ reviews: SellerReviewRow[] }>(
     "/api/seller/dashboard/reviews?limit=5"
@@ -564,21 +558,16 @@ export default function SellerDashboard() {
   if (authPending || !authorized) return null;
 
   return (
-    <div className="min-h-screen">
-      <DashboardTopNav />
-      <DashboardSidebar />
-
-      <main className="flex-1 px-4 sm:px-6 lg:px-8">
-        <FadeIn>
-          <div className="space-y-10 pt-6 pb-12">
-            <SellerOverview />
-            <SellerEarnings />
-            <SellerSalesHistory />
-            <SellerProductPerformance />
-            <SellerReviews />
-          </div>
-        </FadeIn>
-      </main>
-    </div>
+    <DashboardShell role="seller">
+      <div className="min-h-screen">
+        <div className="space-y-10 pt-6 pb-12">
+          <SellerOverview />
+          <SellerEarnings />
+          <SellerSalesHistory />
+          <SellerProductPerformance />
+          <SellerReviews />
+        </div>
+      </div>
+    </DashboardShell>
   );
 }

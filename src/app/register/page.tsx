@@ -1,18 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { useSearchParams, useRouter } from "next/navigation";
-import { Layers } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { useAuth } from "@/components/providers/auth-provider";
-
-/** Only allow internal redirect targets (prevents open-redirect abuse). */
-function safeRedirectTarget(raw: string | null): string {
-  if (!raw) return "/";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/";
-  return raw;
-}
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { safeRedirectTarget } from "@/lib/navigation";
 
 export default function RegisterPage() {
   const searchParams = useSearchParams();
@@ -24,8 +21,12 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const loginHref =
+    redirectTo !== "/" ? `/login?redirect=${encodeURIComponent(redirectTo)}` : "/login";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,93 +50,135 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="min-h-screen bg-background p-8 sm:p-12">
-      <div className="max-w-md mx-auto space-y-4">
-        <div className="text-center">
-          <Layers
-            className="size-10 mx-auto mb-4 opacity-50"
-            aria-hidden="true"
-          />
-          <h2 className="text-2xl font-bold text-foreground">Create Account</h2>
-          <p className="text-muted-foreground">Sign up to start discovering digital assets</p>
-        </div>
-
-        {error && (
-          <div className="alert alert-error rounded-lg border border-destructive/50 bg-destructive/5 p-4 mb-4">
-            <span className="text-sm text-destructive">{error}</span>
-          </div>
-        )}
+    <AuthShell
+      eyebrow="Get started"
+      title="Create your account"
+      description="Start discovering digital products from independent creators."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link
+            href={loginHref}
+            className="font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
+          >
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        {error ? <Alert tone="error">{error}</Alert> : null}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            type="text"
-            placeholder="Full name"
-            value={name}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
-            required
-            disabled={loading}
-            className="input-premium"
-            aria-label="Full name"
-          />
-
-          <Input
-            type="email"
-            placeholder="Email address"
-            value={email}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-            required
-            disabled={loading}
-            className="input-premium"
-            aria-label="Email"
-          />
-
-          <Input
-            type="password"
-            placeholder="Password (min. 8 characters)"
-            value={password}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            disabled={loading}
-            className="input-premium"
-            aria-label="Password"
-          />
-
-          <Input
-            type="password"
-            placeholder="Confirm password"
-            value={confirmPassword}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}
-            required
-            disabled={loading}
-            className="input-premium"
-            aria-label="Confirm password"
-          />
-
-          <div className="mt-3 text-sm">
-            <span className="text-muted-foreground">Role</span>
-            <p className="text-sm text-muted-foreground">
-              All new accounts are created as <strong>Buyer</strong>.{" "}
-              <a href="/dashboard/buyer" className="font-medium text-primary underline transition-colors hover:text-violet-500">
-                Apply for Seller status after account creation
-              </a>{" "}
-              (requires admin approval and completion of the seller application process).
-            </p>
+          <div>
+            <label htmlFor="register-name" className="field-label">
+              Full name
+            </label>
+            <Input
+              id="register-name"
+              type="text"
+              autoComplete="name"
+              placeholder="Your name"
+              value={name}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+              required
+              disabled={loading}
+              aria-label="Full name"
+            />
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? "Creating account…" : "Create Account"}
+          <div>
+            <label htmlFor="register-email" className="field-label">
+              Email address
+            </label>
+            <Input
+              id="register-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+              required
+              disabled={loading}
+              aria-label="Email"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="register-password" className="field-label">
+                Password
+              </label>
+              <div className="relative">
+                <Input
+                  id="register-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Min. 8 characters"
+                  value={password}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  disabled={loading}
+                  className="pr-11"
+                  aria-label="Password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute right-1.5 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="register-confirm-password" className="field-label">
+                Confirm password
+              </label>
+              <Input
+                id="register-confirm-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder="Repeat password"
+                value={confirmPassword}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}
+                required
+                disabled={loading}
+                aria-label="Confirm password"
+              />
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-muted/50 p-3.5 text-xs leading-relaxed text-muted-foreground">
+            <span className="font-semibold text-foreground">Account role: Buyer.</span> All new accounts
+            start as buyers. You can{" "}
+            <Link
+              href="/become-seller"
+              className="font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
+            >
+              apply for a seller account
+            </Link>{" "}
+            after registration — seller access requires admin approval.
+          </div>
+
+          <Button type="submit" disabled={loading} className="w-full" size="lg">
+            {loading ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <UserPlus className="size-4" aria-hidden="true" />
+            )}
+            {loading ? "Creating account…" : "Create account"}
           </Button>
         </form>
-
-        {/* Login link */}
-        <div className="text-center text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <a href="/login" className="font-medium text-primary underline">
-            Login
-          </a>
-        </div>
       </div>
-    </main>
+    </AuthShell>
   );
 }

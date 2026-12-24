@@ -1,13 +1,12 @@
-"use client";
-
+import type { HTMLAttributes, ImgHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-export function Avatar({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export function Avatar({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "relative size-10 rounded-full overflow-hidden flex items-center justify-center",
-        className,
+        "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-primary",
+        className
       )}
       {...props}
     >
@@ -21,18 +20,20 @@ export function AvatarImage({
   alt,
   className,
   ...props
-}: React.ImgHTMLAttributes<HTMLImageElement>) {
-  return <img src={src} alt={alt} className={cn("object-cover w-full h-full", className)} {...props} />;
+}: ImgHTMLAttributes<HTMLImageElement>) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- local placeholder/avatar asset
+    <img src={src} alt={alt} className={cn("size-full object-cover", className)} {...props} />
+  );
 }
 
-export function AvatarFallback({
-  children,
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+export function AvatarFallback({ children, className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex size-10 items-center justify-center rounded-full bg-muted/50", className)}
+      className={cn(
+        "flex size-full items-center justify-center text-xs font-semibold tracking-wide",
+        className
+      )}
       {...props}
     >
       {children}

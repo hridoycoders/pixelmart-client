@@ -1,24 +1,37 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import ProductCard from "@/components/ProductCard";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  Download,
+  MessageSquare,
+  PackageOpen,
+  Quote,
+  Search,
+  Shapes,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  TrendingUp,
+} from "lucide-react";
+import ProductCard, { type ProductCardModel } from "@/components/ProductCard";
 import { FadeIn } from "@/components/motion/fade-in";
-import { Button } from "@/components/ui/button";
 import { RecommendationSection } from "@/components/recommendations/recommendation-section";
+import { PageContainer, SectionHeading } from "@/components/layout/page-shell";
+import { Alert } from "@/components/ui/alert";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
+import { RatingStars } from "@/components/ui/rating";
+import { ProductGridSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/api";
-import { Search } from "lucide-react";
-
-interface ProductCardModel {
-  id: string;
-  name: string;
-  category: string;
-  price: number;
-  discountPrice?: number | null;
-  imageUrl?: string;
-  seller?: string;
-}
+import { formatDate, initials } from "@/lib/format";
 
 interface RawProduct {
   _id: string;
@@ -63,7 +76,43 @@ function mapProduct(product: RawProduct): ProductCardModel {
   };
 }
 
-export default function Page() {
+const STEPS = [
+  {
+    icon: Search,
+    title: "Browse & choose",
+    description: "Explore templates, plugins, design assets and more from independent creators.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Pay securely in BDT",
+    description: "Checkout on the SSLCOMMERZ hosted page. Orders are marked paid only after server verification.",
+  },
+  {
+    icon: Download,
+    title: "Download instantly",
+    description: "Paid buyers receive private files through short-lived signed download links.",
+  },
+];
+
+const VALUE_PROPS = [
+  {
+    icon: ShieldCheck,
+    title: "Secure BDT checkout",
+    description: "Payments run through SSLCOMMERZ; PixelMart never sees your card or banking credentials.",
+  },
+  {
+    icon: Download,
+    title: "Private, instant downloads",
+    description: "Files stay private and are delivered only to the buyer who owns the paid order.",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Admin-reviewed creators",
+    description: "Every seller application and product listing is reviewed before going live.",
+  },
+];
+
+export default function HomePage() {
   const router = useRouter();
   const [searchInput, setSearchInput] = useState("");
   const [featured, setFeatured] = useState<ProductCardModel[]>([]);
@@ -72,6 +121,7 @@ export default function Page() {
   const [creators, setCreators] = useState<Creator[]>([]);
   const [reviews, setReviews] = useState<HomeReview[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,86 +148,263 @@ export default function Page() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
-  const submitSearch = (event: React.FormEvent) => {
+  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const query = searchInput.trim();
     router.push(query ? `/explore?q=${encodeURIComponent(query)}` : "/explore");
   };
 
-  const renderGrid = (products: ProductCardModel[], emptyLabel: string) =>
-    products.length === 0 ? (
-      <p className="text-sm text-muted-foreground">{emptyLabel}</p>
-    ) : (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {products.map((product) => (
-          <ProductCard key={product.id} product={product} />
-        ))}
-      </div>
-    );
+  const retry = () => {
+    setState("loading");
+    setReloadKey((key) => key + 1);
+  };
 
   return (
-    <main className="min-h-screen bg-background p-4 sm:p-8">
-      <div className="max-w-7xl mx-auto space-y-10 px-0 sm:px-4 lg:px-8">
-        <FadeIn>
-          <div className="space-y-3 rounded-2xl border border-border bg-card p-6 sm:p-10">
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Discover digital products</h1>
-            <p className="text-muted-foreground">Templates, plugins, design assets and more from independent creators.</p>
-            <form onSubmit={submitSearch} className="flex flex-col sm:flex-row gap-2 max-w-xl">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <input
-                  type="search"
-                  value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search products…"
-                  className="w-full rounded-lg border border-border bg-background pl-9 pr-3 py-2 text-sm"
-                  aria-label="Search products"
-                />
+    <>
+      <section className="relative overflow-hidden border-b border-border/70">
+        <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div
+          className="grid-pattern pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_top,black,transparent_72%)]"
+          aria-hidden="true"
+        />
+        <PageContainer className="relative py-12 sm:py-16 lg:py-20">
+          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+            <div className="space-y-6">
+              <Badge variant="default" className="px-3 py-1">
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                Digital marketplace for independent creators
+              </Badge>
+              <h1 className="max-w-2xl font-display text-3xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+                Discover digital products built by{" "}
+                <span className="text-gradient">independent creators</span>
+              </h1>
+              <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Templates, plugins, design assets and more - priced in BDT, paid securely through SSLCOMMERZ, and
+                delivered instantly with private download links.
+              </p>
+
+              <form
+                onSubmit={submitSearch}
+                role="search"
+                className="flex w-full max-w-xl flex-col gap-2 sm:flex-row"
+              >
+                <div className="relative flex-1">
+                  <Search
+                    className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    type="search"
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    placeholder="Search templates, plugins, assets…"
+                    className="h-12 pl-10 text-base"
+                    aria-label="Search products"
+                  />
+                </div>
+                <Button type="submit" size="lg" className="h-12 sm:px-6">
+                  Search
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Button>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild size="lg">
+                  <Link href="/explore">
+                    Explore products
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link href="/become-seller">
+                    <Store className="size-4" aria-hidden="true" />
+                    Become a seller
+                  </Link>
+                </Button>
               </div>
-              <Button type="submit">Search</Button>
-            </form>
+            </div>
+
+            <div className="relative">
+              <div className="surface relative z-10 p-5 sm:p-6">
+                <p className="eyebrow">How PixelMart works</p>
+                <ol className="mt-4 space-y-4">
+                  {STEPS.map((step, index) => {
+                    const Icon = step.icon;
+                    return (
+                      <li key={step.title} className="flex gap-3.5">
+                        <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                          <Icon className="size-5" aria-hidden="true" />
+                          <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">
+                            {index + 1}
+                          </span>
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground">{step.title}</p>
+                          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                            {step.description}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+              <div
+                className="absolute -bottom-4 -right-3 z-0 hidden h-40 w-40 rounded-3xl bg-accent/50 blur-2xl sm:block"
+                aria-hidden="true"
+              />
+              <div
+                className="absolute -left-4 -top-4 z-0 hidden h-36 w-36 rounded-full bg-primary/25 blur-2xl sm:block"
+                aria-hidden="true"
+              />
+            </div>
           </div>
-        </FadeIn>
 
-        {state === "loading" && <p className="text-sm text-muted-foreground">Loading marketplace…</p>}
-        {state === "error" && (
-          <p className="text-sm text-destructive">
-            Could not load the marketplace right now. <Link href="/explore" className="underline">Browse all products</Link>
-          </p>
-        )}
+          <div className="mt-12 grid gap-4 sm:grid-cols-3">
+            {VALUE_PROPS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="flex gap-3 rounded-2xl border border-border/80 bg-card/70 p-4 backdrop-blur"
+                >
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">{item.title}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </PageContainer>
+      </section>
 
-        {state === "ready" && (
+      <PageContainer className="space-y-12 sm:space-y-16">
+        {state === "error" ? (
+          <Alert
+            tone="error"
+            title="Could not load the marketplace right now"
+            action={
+              <Button variant="outline" size="sm" onClick={retry}>
+                Retry
+              </Button>
+            }
+          >
+            Check your connection and try again, or{" "}
+            <Link href="/explore" className="font-semibold underline underline-offset-4">
+              browse the explore page
+            </Link>
+            .
+          </Alert>
+        ) : null}
+
+        {state === "loading" ? (
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-7 w-56" />
+            </div>
+            <ProductGridSkeleton count={6} />
+          </div>
+        ) : null}
+
+        {state === "ready" ? (
           <>
-            <FadeIn delay={0.05}>
-              <section aria-labelledby="featured-heading" className="space-y-3">
-                <p id="featured-heading" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Featured Products</p>
-                {renderGrid(featured, "No products available yet.")}
-              </section>
-            </FadeIn>
-
-            <FadeIn delay={0.1}>
-              <section aria-labelledby="trending-heading" className="space-y-3">
-                <p id="trending-heading" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Trending Products</p>
-                {renderGrid(trending, "No sales data yet - trending products will appear here.")}
-              </section>
-            </FadeIn>
-
-            <FadeIn delay={0.15}>
-              <section aria-labelledby="categories-heading" className="space-y-3">
-                <p id="categories-heading" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Browse by Category</p>
-                {categories.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No categories available yet.</p>
+            <FadeIn>
+              <section aria-labelledby="featured-heading" className="space-y-5">
+                <SectionHeading
+                  id="featured-heading"
+                  eyebrow="Featured"
+                  title="Fresh on PixelMart"
+                  description="Recently approved products from independent creators."
+                  action={
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/explore">
+                        Browse all
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  }
+                />
+                {featured.length === 0 ? (
+                  <EmptyState
+                    icon={PackageOpen}
+                    title="No products available yet"
+                    description="Approved products from creators will appear here. Check back soon or explore the marketplace."
+                    action={
+                      <Button asChild variant="outline">
+                        <Link href="/explore">Open explore</Link>
+                      </Button>
+                    }
+                  />
                 ) : (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {featured.map((product) => (
+                      <ProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                )}
+              </section>
+            </FadeIn>
+
+            <FadeIn>
+              <section aria-labelledby="trending-heading" className="space-y-5">
+                <SectionHeading
+                  id="trending-heading"
+                  eyebrow="Trending"
+                  title="Best-selling right now"
+                  description="Products ranked by completed paid sales."
+                />
+                {trending.length === 0 ? (
+                  <EmptyState
+                    compact
+                    icon={TrendingUp}
+                    title="No trending products yet"
+                    description="Once buyers start purchasing, best-selling products will appear here."
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    {trending.map((product) => (
+                      <ProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                )}
+              </section>
+            </FadeIn>
+
+            <FadeIn>
+              <section aria-labelledby="categories-heading" className="space-y-5">
+                <SectionHeading
+                  id="categories-heading"
+                  eyebrow="Categories"
+                  title="Browse by category"
+                  description="Jump straight into the kind of digital product you need."
+                />
+                {categories.length === 0 ? (
+                  <EmptyState
+                    compact
+                    icon={Shapes}
+                    title="No categories available yet"
+                    description="Categories will appear here once the catalog grows."
+                  />
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {categories.map((category) => (
                       <Link
                         key={category.id}
                         href={`/explore?category=${encodeURIComponent(category.slug)}`}
-                        className="rounded-full border border-border bg-card px-4 py-1.5 text-sm text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                        className="group flex items-center justify-between gap-2 rounded-2xl border border-border bg-card px-4 py-3.5 text-sm font-semibold text-foreground shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:text-primary hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        {category.name}
+                        <span className="truncate">{category.name}</span>
+                        <ArrowUpRight
+                          className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+                          aria-hidden="true"
+                        />
                       </Link>
                     ))}
                   </div>
@@ -185,21 +412,52 @@ export default function Page() {
               </section>
             </FadeIn>
 
-            <FadeIn delay={0.2}>
-              <RecommendationSection title="AI-powered discovery" endpoint="/api/products/recommendations?limit=4" />
+            <FadeIn>
+              <RecommendationSection
+                title="AI-powered discovery"
+                endpoint="/api/products/recommendations?limit=4"
+              />
             </FadeIn>
 
-            <FadeIn delay={0.25}>
-              <section aria-labelledby="creators-heading" className="space-y-3">
-                <p id="creators-heading" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Featured Creators</p>
+            <FadeIn>
+              <section aria-labelledby="creators-heading" className="space-y-5">
+                <SectionHeading
+                  id="creators-heading"
+                  eyebrow="Creators"
+                  title="Featured creators"
+                  description="Approved stores selling on PixelMart."
+                  action={
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/become-seller">
+                        <Store className="size-3.5" aria-hidden="true" />
+                        Start selling
+                      </Link>
+                    </Button>
+                  }
+                />
                 {creators.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No approved stores yet.</p>
+                  <EmptyState
+                    compact
+                    icon={Store}
+                    title="No approved creators yet"
+                    description="Creator storefronts appear here once seller applications are approved."
+                  />
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {creators.map((creator) => (
-                      <div key={creator.storeName} className="rounded-xl border border-border bg-card p-4">
-                        <p className="truncate font-medium text-foreground">{creator.storeName}</p>
-                        <p className="text-xs text-muted-foreground">{creator.productCount} product{creator.productCount === 1 ? "" : "s"}</p>
+                      <div
+                        key={creator.storeName}
+                        className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-card"
+                      >
+                        <Avatar className="size-11">
+                          <AvatarFallback>{initials(creator.storeName)}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-foreground">{creator.storeName}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {creator.productCount} product{creator.productCount === 1 ? "" : "s"}
+                          </p>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -207,29 +465,56 @@ export default function Page() {
               </section>
             </FadeIn>
 
-            <FadeIn delay={0.3}>
-              <section aria-labelledby="home-reviews-heading" className="space-y-3">
-                <p id="home-reviews-heading" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Customer Reviews</p>
+            <FadeIn>
+              <section aria-labelledby="home-reviews-heading" className="space-y-5">
+                <SectionHeading
+                  id="home-reviews-heading"
+                  eyebrow="Testimonials"
+                  title="What buyers are saying"
+                  description="Approved reviews from verified purchases."
+                />
                 {reviews.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No approved customer reviews yet.</p>
+                  <EmptyState
+                    compact
+                    icon={MessageSquare}
+                    title="No approved customer reviews yet"
+                    description="Reviews from verified buyers will appear here after moderation."
+                  />
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {reviews.map((review) => (
-                      <blockquote key={review.id} className="rounded-xl border border-border bg-card p-4 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
-                            {[1, 2, 3, 4, 5].map((value) => (
-                              <svg key={value} viewBox="0 0 20 20" className={value <= review.rating ? "size-3.5 fill-primary text-primary" : "size-3.5 text-muted-foreground"} aria-hidden="true">
-                                <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.2 1 5.8L10 14.9l-5.2 2.8 1-5.8L1.5 7.7l5.9-.9L10 1.5z" />
-                              </svg>
-                            ))}
-                          </span>
-                          <span className="text-xs text-muted-foreground">{new Date(review.createdAt).toLocaleDateString()}</span>
+                      <blockquote
+                        key={review.id}
+                        className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-card"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <RatingStars value={review.rating} size="size-4" />
+                          <Quote className="size-5 shrink-0 text-primary/25" aria-hidden="true" />
                         </div>
-                        <p className="line-clamp-3 text-sm text-muted-foreground">&ldquo;{review.content}&rdquo;</p>
-                        <footer className="text-xs text-muted-foreground">
-                          {review.author}
-                          {review.productTitle ? <> · <Link href={`/products/${review.productId}`} className="underline">{review.productTitle}</Link></> : null}
+                        <p className="line-clamp-4 text-sm leading-relaxed text-muted-foreground">
+                          &ldquo;{review.content}&rdquo;
+                        </p>
+                        <footer className="mt-auto flex items-center gap-3 border-t border-border/70 pt-4">
+                          <Avatar className="size-9">
+                            <AvatarFallback>{initials(review.author)}</AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-foreground">{review.author}</p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {formatDate(review.createdAt)}
+                              {review.productTitle ? (
+                                <>
+                                  {" · "}
+                                  <Link
+                                    href={`/products/${review.productId}`}
+                                    className="font-medium text-primary underline-offset-4 hover:underline"
+                                  >
+                                    {review.productTitle}
+                                  </Link>
+                                </>
+                              ) : null}
+                            </p>
+                          </div>
                         </footer>
                       </blockquote>
                     ))}
@@ -238,8 +523,37 @@ export default function Page() {
               </section>
             </FadeIn>
           </>
-        )}
-      </div>
-    </main>
+        ) : null}
+
+        <FadeIn>
+          <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-card sm:p-10">
+            <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="max-w-2xl space-y-2.5">
+                <p className="eyebrow">For creators</p>
+                <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  Ready to sell your digital work?
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  Apply for a seller account, get reviewed by an admin, and manage your catalog, sales and
+                  earnings from a dedicated creator dashboard.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild size="lg">
+                  <Link href="/become-seller">
+                    Become a seller
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link href="/explore">Explore products</Link>
+                </Button>
+              </div>
+            </div>
+          </section>
+        </FadeIn>
+      </PageContainer>
+    </>
   );
 }
