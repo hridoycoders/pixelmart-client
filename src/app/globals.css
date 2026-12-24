@@ -1,7 +1,5 @@
 /* PixelMart design system - Tailwind CSS v4 */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 /* Light mode defaults - dark mode handled by [data-theme="dark"] or class .dark */
 :root {
