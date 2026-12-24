@@ -450,13 +450,19 @@ function ReviewModerationTable() {
     };
   }, [statusFilter, page, reloadKey]);
 
+  const [moderationReason, setModerationReason] = useState("");
+
   const moderate = async (reviewId: string, moderationStatus: "approved" | "rejected" | "pending") => {
     if (busyId) return;
-    // A reason is required when rejecting or hiding a review.
+    // A reason is required when rejecting or hiding a review (validated by backend Zod schema min 3 chars).
     let reason: string | undefined;
     if (moderationStatus !== "approved") {
-      // Use inline reason input instead of window.prompt
-      // The reason will be captured from the UI below
+      if (!moderationReason || moderationReason.trim().length < 3) {
+        setError("A moderation reason is required (minimum 3 characters)");
+        return;
+      }
+      reason = moderationReason;
+      setError(null);
     }
     setBusyId(reviewId);
     setError(null);
@@ -466,11 +472,37 @@ function ReviewModerationTable() {
         body: { moderationStatus, ...(reason ? { reason } : {}) },
       });
       setReloadKey((key) => key + 1);
+      setModerationReason("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not moderate review");
     } finally {
       setBusyId(null);
     }
+  };
+
+  const handleRejectClick = (reviewId: string) => {
+    setModerationReason("");
+    if (!window.confirm("Reject this review and provide a moderation reason?")) return;
+    // Show input for reason
+    const reason = window.prompt("Enter moderation reason (minimum 3 characters):");
+    if (reason === null || reason.trim().length < 3) {
+      setError("Reason is required and must be at least 3 characters.");
+      return;
+    }
+    setModerationReason(reason);
+    moderate(reviewId, "rejected");
+  };
+
+  const handleHideClick = (reviewId: string) => {
+    setModerationReason("");
+    if (!window.confirm("Hide this review and provide a moderation reason?")) return;
+    const reason = window.prompt("Enter moderation reason (minimum 3 characters):");
+    if (reason === null || reason.trim().length < 3) {
+      setError("Reason is required and must be at least 3 characters.");
+      return;
+    }
+    setModerationReason(reason);
+    moderate(reviewId, "pending");
   };
 
   return (
@@ -528,8 +560,8 @@ function ReviewModerationTable() {
                 <TableCell className="text-right">
                   <span className="flex justify-end gap-1">
                     <Button size="sm" variant="outline" disabled={busyId === review.id} onClick={() => void moderate(review.id, "approved")}>Approve</Button>
-                    <Button size="sm" variant="outline" disabled={busyId === review.id} onClick={() => void moderate(review.id, "rejected")}>Reject</Button>
-                    <Button size="sm" variant="ghost" disabled={busyId === review.id} onClick={() => void moderate(review.id, "pending")}>Hide</Button>
+                    <Button size="sm" variant="outline" disabled={busyId === review.id} onClick={() => handleRejectClick(review.id)}>Reject</Button>
+                    <Button size="sm" variant="ghost" disabled={busyId === review.id} onClick={() => handleHideClick(review.id)}>Hide</Button>
                   </span>
                 </TableCell>
               </TableRow>
@@ -731,6 +763,389 @@ function SellerApplicationsTable() {
   );
 }
 
+interface AdminProductRow {
+  id: string;
+  title: string | null;
+  seller: string | null;
+  category: string | null;
+  price: number;
+  discountPrice?: number | null;
+  approvalStatus: string;
+  fileType?: string | null;
+  fileSize?: string | null;
+  active: boolean;
+  createdAt: string;
+}
+
+function ProductsTable() {
+  const [products, setProducts] = useState<AdminProductRow[]>([]);
+  const [meta, setMeta] = useState<{ page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } | null>(null);
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("");
+  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const query = new URLSearchParams({ page: String(page), limit: "8" });
+        if (status) query.set("status", status);
+        if (search) query.set("search", search);
+        const payload = await apiRequest<{ data: { products: AdminProductRow[] }; meta: { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } }>(
+          `/api/admin/products?${query.toString()}`
+        );
+        if (cancelled) return;
+        setProducts(payload.data.products);
+        setMeta(payload.meta);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load products");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [page, status, search, reloadKey]);
+
+  const handleApprove = async (product: AdminProductRow) => {
+    if (busyId) return;
+    if (!window.confirm(`Approve product "${product.title ?? product.id}"?`)) return;
+    setBusyId(product.id);
+    setError(null);
+    try {
+      await apiRequest(`/api/admin/products/${product.id}/approve`, { method: "PATCH" });
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not approve product");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleReject = async (product: AdminProductRow) => {
+    if (busyId) return;
+    if (!window.confirm(`Reject product "${product.title ?? product.id}"?`)) return;
+    setBusyId(product.id);
+    setError(null);
+    try {
+      await apiRequest(`/api/admin/products/${product.id}/reject`, { method: "PATCH" });
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not reject product");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSuspend = async (product: AdminProductRow) => {
+    if (busyId) return;
+    if (!window.confirm(`Suspend product "${product.title ?? product.id}"?`)) return;
+    setBusyId(product.id);
+    setError(null);
+    try {
+      await apiRequest(`/api/admin/products/${product.id}/suspend`, { method: "PATCH" });
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not suspend product");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleReactivate = async (product: AdminProductRow) => {
+    if (busyId) return;
+    if (!window.confirm(`Reactivate product "${product.title ?? product.id}"?`)) return;
+    setBusyId(product.id);
+    setError(null);
+    try {
+      await apiRequest(`/api/admin/products/${product.id}/reactivate`, { method: "PATCH" });
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not reactivate product");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              setPage(1);
+              setSearch(searchInput.trim());
+            }
+          }}
+          placeholder="Search by title or category"
+          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm"
+          aria-label="Search products"
+        />
+        <Button size="sm" variant="outline" onClick={() => { setPage(1); setSearch(searchInput.trim()); }}>Search</Button>
+        <select value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }} className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="suspended">Suspended</option>
+        </select>
+        {meta && <span className="text-xs text-muted-foreground">{meta.total} product{meta.total === 1 ? "" : "s"}</span>}
+      </div>
+
+      {loading && <p className="text-sm text-muted-foreground">Loading products…</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {!loading && !error && (
+        <Table>
+          <TableHead>
+            <tr>
+              <TableCell>Title</TableCell>
+              <TableCell className="text-center">Seller</TableCell>
+              <TableCell className="text-center">Category</TableCell>
+              <TableCell className="text-right">Price</TableCell>
+              <TableCell className="text-center">Status</TableCell>
+              <TableCell className="text-right">Actions</TableCell>
+            </tr>
+          </TableHead>
+          <TableBody>
+            {products.map((product) => (
+              <TableRow key={product.id}>
+                <TableCell>
+                  <span className="block font-medium text-foreground">{product.title ?? "Unnamed"}</span>
+                  <span className="block text-xs text-muted-foreground">{product.category ?? "—"}</span>
+                </TableCell>
+                <TableCell className="text-center">
+                  <span className="block text-xs text-muted-foreground">{product.seller ?? "—"}</span>
+                </TableCell>
+                <TableCell className="text-right">
+                  <span className="font-medium text-foreground">{formatBdt(product.price)}</span>
+                </TableCell>
+                <TableCell className="text-center">
+                  <span className={product.approvalStatus === "approved" ? "text-xs text-emerald-600" : product.approvalStatus === "rejected" ? "text-xs text-destructive" : product.approvalStatus === "suspended" ? "text-xs text-amber-600" : "text-xs text-muted-foreground"}>
+                    {product.approvalStatus}
+                  </span>
+                </TableCell>
+                <TableCell className="text-right">
+                  <span className="flex flex-wrap items-center justify-end gap-1">
+                    {product.approvalStatus !== "approved" && (
+                      <Button size="sm" variant="outline" disabled={busyId === product.id} onClick={() => void handleApprove(product)}>
+                        Approve
+                      </Button>
+                    )}
+                    {product.approvalStatus !== "rejected" && (
+                      <Button size="sm" variant="outline" disabled={busyId === product.id} onClick={() => void handleReject(product)}>
+                        Reject
+                      </Button>
+                    )}
+                    {product.active !== false && (
+                      <Button size="sm" variant="outline" disabled={busyId === product.id} onClick={() => void handleSuspend(product)}>
+                        Suspend
+                      </Button>
+                    )}
+                    {product.active !== true && (
+                      <Button size="sm" variant="outline" disabled={busyId === product.id} onClick={() => void handleReactivate(product)}>
+                        Reactivate
+                      </Button>
+                    )}
+                  </span>
+                </TableCell>
+              </TableRow>
+            ))}
+            {products.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center text-muted-foreground">No products found.</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      )}
+
+      {meta && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>Page {meta.page} of {meta.totalPages}</span>
+          <span className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>
+              Prev
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>
+              Next
+            </Button>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface AdminOrderRow {
+  id: string;
+  buyer: string | null;
+  total: number;
+  paymentStatus: string;
+  orderStatus: string;
+  createdAt: string;
+}
+
+function OrdersTable() {
+  const [orders, setOrders] = useState<AdminOrderRow[]>([]);
+  const [meta, setMeta] = useState<{ page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } | null>(null);
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("");
+  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const query = new URLSearchParams({ page: String(page), limit: "8" });
+        if (status) query.set("status", status);
+        if (paymentStatus) query.set("paymentStatus", paymentStatus);
+        if (search) query.set("search", search);
+        const payload = await apiRequest<{ data: { orders: AdminOrderRow[] }; meta: { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean } }>(
+          `/api/admin/orders?${query.toString()}`
+        );
+        if (cancelled) return;
+        setOrders(payload.data.orders);
+        setMeta(payload.meta);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load orders");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [page, status, paymentStatus, search, reloadKey]);
+
+  const handleOrderDetails = (orderId: string) => {
+    window.alert(`Order ${orderId} details`);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              setPage(1);
+              setSearch(searchInput.trim());
+            }
+          }}
+          placeholder="Search by order ID or buyer"
+          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm"
+          aria-label="Search orders"
+        />
+        <Button size="sm" variant="outline" onClick={() => { setPage(1); setSearch(searchInput.trim()); }}>Search</Button>
+        <select value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }} className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm" aria-label="Filter by order status">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="shipped">Shipped</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <select value={paymentStatus} onChange={(e) => { setPage(1); setPaymentStatus(e.target.value); }} className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm" aria-label="Filter by payment status">
+          <option value="">All payment statuses</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+          <option value="failed">Failed</option>
+          <option value="refunded">Refunded</option>
+        </select>
+        {meta && <span className="text-xs text-muted-foreground">{meta.total} order{meta.total === 1 ? "" : "s"}</span>}
+      </div>
+
+      {loading && <p className="text-sm text-muted-foreground">Loading orders…</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {!loading && !error && (
+        <Table>
+          <TableHead>
+            <tr>
+              <TableCell>Order</TableCell>
+              <TableCell className="text-center">Buyer</TableCell>
+              <TableCell className="text-center">Total</TableCell>
+              <TableCell className="text-center">Payment Status</TableCell>
+              <TableCell className="text-center">Order Status</TableCell>
+              <TableCell className="text-right">Actions</TableCell>
+            </tr>
+          </TableHead>
+          <TableBody>
+            {orders.map((order) => (
+              <TableRow key={order.id}>
+                <TableCell>
+                  <span className="block font-mono text-xs">{order.id.slice(-10)}</span>
+                  <span className="block text-xs text-muted-foreground">#${order.id}</span>
+                </TableCell>
+                <TableCell>
+                  <span className="block text-xs text-muted-foreground">{order.buyer ?? "—"}</span>
+                </TableCell>
+                <TableCell className="text-right">
+                  <span className="font-medium text-foreground">{formatBdt(order.total)}</span>
+                </TableCell>
+                <TableCell className="text-center">
+                  <span className={order.paymentStatus === "completed" ? "text-xs text-emerald-600" : order.paymentStatus === "failed" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                    {order.paymentStatus}
+                  </span>
+                </TableCell>
+                <TableCell className="text-center">
+                  <span className={order.orderStatus === "pending" ? "text-xs text-muted-foreground" : order.orderStatus === "confirmed" ? "text-xs text-blue-600" : order.orderStatus === "shipped" ? "text-xs text-amber-600" : order.orderStatus === "delivered" ? "text-xs text-emerald-600" : "text-xs text-destructive"}>
+                    {order.orderStatus}
+                  </span>
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button size="sm" variant="outline" disabled={busyId === order.id} onClick={() => void handleOrderDetails(order.id)}>
+                    Details
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+            {orders.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center text-muted-foreground">No orders found.</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      )}
+
+      {meta && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>Page {meta.page} of {meta.totalPages}</span>
+          <span className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={!meta.hasPrevPage}>
+              Prev
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPage((p) => p + 1)} disabled={!meta.hasNextPage}>
+              Next
+            </Button>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const { isPending: authPending, authorized } = useRequireRole(["admin"]);
 
@@ -766,6 +1181,13 @@ export default function AdminDashboard() {
 
             <div className="mt-8 space-y-4">
               <FadeIn>
+                <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground mb-3">Orders</p>
+                <OrdersTable />
+              </FadeIn>
+            </div>
+
+            <div className="mt-8 space-y-4">
+              <FadeIn>
                 <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground mb-3">Review moderation</p>
                 <ReviewModerationTable />
               </FadeIn>
@@ -774,7 +1196,7 @@ export default function AdminDashboard() {
             <div className="mt-8 space-y-4">
               <FadeIn>
                 <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground mb-3">Products</p>
-                <p className="text-sm text-muted-foreground">Under construction</p>
+                <ProductsTable />
               </FadeIn>
             </div>
           </div>
