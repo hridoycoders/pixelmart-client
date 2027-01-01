@@ -41,3 +41,5 @@ Thumbs.db
 
 # Runtime/binary artifacts
 .asar
+# TypeScript build info
+tsconfig.tsbuildinfo

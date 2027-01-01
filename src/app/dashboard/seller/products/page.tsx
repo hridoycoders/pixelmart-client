@@ -20,6 +20,7 @@ interface SellerProductRow {
   price: number;
   discountPrice?: number | null;
   approvalStatus: "pending" | "approved" | "rejected";
+  rejectionReason?: string | null;
   active: boolean;
   createdAt: string;
   thumbnailKey?: string | null;
@@ -257,7 +258,14 @@ export default function SellerProductsPage() {
                           formatBdt(product.price)
                         )}
                       </TableCell>
-                      <TableCell className="text-center"><span className="status-badge">{product.approvalStatus}</span></TableCell>
+                      <TableCell className="text-center">
+                        <span className="status-badge">{product.approvalStatus}</span>
+                        {product.approvalStatus === "rejected" && product.rejectionReason && (
+                          <span className="mt-1 block max-w-48 text-xs text-destructive" title={product.rejectionReason}>
+                            {product.rejectionReason}
+                          </span>
+                        )}
+                      </TableCell>
                       <TableCell className="text-center text-xs">{product.active ? "Active" : "Inactive"}</TableCell>
                       <TableCell className="text-right">
                         <span className="flex justify-end gap-1">

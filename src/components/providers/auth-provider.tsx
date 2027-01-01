@@ -20,6 +20,7 @@ export interface SessionUser {
 interface AuthResult {
   ok: boolean;
   error?: string;
+  role?: UserRole;
 }
 
 interface AuthContextValue {
@@ -49,8 +50,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (result.error) {
         return { ok: false, error: result.error.message || "Sign in failed" };
       }
+      const role = (result.data?.user as SessionUser | undefined)?.role;
       await refetch();
-      return { ok: true };
+      return { ok: true, role };
     },
     signUp: async ({ name, email, password }) => {
       const result = await authClient.signUp.email({ name, email, password });

@@ -54,6 +54,7 @@ const SORT_OPTIONS = [
   { value: "price_asc", label: "Price: Low to High" },
   { value: "price_desc", label: "Price: High to Low" },
   { value: "best_selling", label: "Best Selling" },
+  { value: "rating", label: "Highest Rated" },
 ];
 
 const FILE_TYPES = ["pdf", "zip", "png", "jpg", "mp3", "mp4", "epub", "txt"];
@@ -73,6 +74,7 @@ export default function ExplorePage() {
 
   const q = searchParams.get("q") ?? "";
   const category = searchParams.get("category") ?? "";
+  const tag = searchParams.get("tag") ?? "";
   const minPrice = searchParams.get("minPrice") ?? "";
   const maxPrice = searchParams.get("maxPrice") ?? "";
   const minRating = searchParams.get("minRating") ?? "";
@@ -86,7 +88,7 @@ export default function ExplorePage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [priceError, setPriceError] = useState<string | null>(null);
 
-  const requestKey = [q, category, minPrice, maxPrice, minRating, fileType, sort, page, reloadKey].join("|");
+  const requestKey = [q, category, tag, minPrice, maxPrice, minRating, fileType, sort, page, reloadKey].join("|");
 
   const updateParams = (mutate: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -125,6 +127,7 @@ export default function ExplorePage() {
         const params = new URLSearchParams();
         if (q) params.set("q", q);
         if (category) params.set("category", category);
+        if (tag) params.set("tag", tag);
         if (minPrice) params.set("minPrice", minPrice);
         if (maxPrice) params.set("maxPrice", maxPrice);
         if (minRating) params.set("minRating", minRating);
@@ -154,7 +157,7 @@ export default function ExplorePage() {
     return () => {
       cancelled = true;
     };
-  }, [requestKey, q, category, minPrice, maxPrice, minRating, fileType, sort, page]);
+  }, [requestKey, q, category, tag, minPrice, maxPrice, minRating, fileType, sort, page]);
 
   const current = result && result.key === requestKey ? result : null;
   const loading = !current;
@@ -167,6 +170,13 @@ export default function ExplorePage() {
     const data = new FormData(event.currentTarget);
     const value = String(data.get("q") ?? "").trim();
     setParam("q", value);
+  };
+
+  const submitTag = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const value = String(data.get("tag") ?? "").trim();
+    setParam("tag", value);
   };
 
   const submitPriceRange = (event: FormEvent<HTMLFormElement>) => {
@@ -228,6 +238,13 @@ export default function ExplorePage() {
       onRemove: () => setParam("category", ""),
     });
   }
+  if (tag) {
+    activeChips.push({
+      key: "tag",
+      label: `Tag: ${tag}`,
+      onRemove: () => setParam("tag", ""),
+    });
+  }
   if (hasMinPrice) {
     activeChips.push({
       key: "minPrice",
@@ -266,7 +283,7 @@ export default function ExplorePage() {
       <PageHeader
         eyebrow="Marketplace"
         title={q ? `Results for “${q}”` : "Explore digital products"}
-        description="Search approved products from independent creators by category, price in BDT, rating and file type."
+        description="Search approved products from independent creators by title, tags, category, price in BDT, rating and file type."
         icon={Search}
       />
 
@@ -371,6 +388,35 @@ export default function ExplorePage() {
             </Select>
           </div>
         </div>
+
+        <form
+          key={tag}
+          onSubmit={submitTag}
+          className="flex flex-col gap-2 border-t border-border/70 pt-4 sm:flex-row sm:items-end"
+        >
+          <div className="flex-1">
+            <label htmlFor="filter-tag" className="field-label">
+              Tag
+            </label>
+            <Input
+              id="filter-tag"
+              name="tag"
+              defaultValue={tag}
+              placeholder="Filter by exact tag (for example ui)"
+              aria-label="Filter by tag"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" variant="outline" className="flex-1 sm:flex-none">
+              Apply tag
+            </Button>
+            {tag && (
+              <Button type="button" variant="ghost" onClick={() => setParam("tag", "")}>
+                Clear
+              </Button>
+            )}
+          </div>
+        </form>
 
         <form
           key={`${minPrice}-${maxPrice}`}

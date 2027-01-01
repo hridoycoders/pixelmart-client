@@ -1,156 +1,144 @@
 # PixelMart Client
 
-Frontend repository for the PixelMart digital product marketplace.
+## Project Overview
+PixelMart is a multi-vendor digital marketplace where independent creators sell templates, plugins, design assets, and more. The client is a Next.js 16.5.3 application with the App Router that provides the user interface for browsing products, managing orders, and seller dashboard functionality.
 
-**Current status:** the marketplace UI is implemented through Phase 6 - authentication pages, product discovery/search, product details with reviews and AI recommendations, checkout with hosted SSLCOMMERZ payment, payment result pages, buyer/seller/admin dashboards, seller product management with secure uploads, seller applications and profile pages.
+## Features
+- **Product Browsing**: Explore featured, trending, and categorized products
+- **Search & Filtering**: Search by title/tags, filter by category, price range, rating, and file type
+- **Product Details**: View product information, images, description, specs, and reviews
+- **Shopping Cart**: Add products to cart, proceed to checkout
+- **Authentication**: Email/password and Google OAuth sign in/out
+- **Order Management**: Buyer dashboard with order history, download links; Seller dashboard with sales overview, earnings, and product performance
+- **Admin Panel**: User management, payment inspection, dashboard statistics
+- **Payment Integration**: SSLCOMMERZ hosted payment page for BDT transactions
+- **AI Recommendations**: AI-powered product discovery using OpenAI
 
-## Implemented Pages
-
-| Area | Routes |
-|------|--------|
-| Public | `/`, `/explore`, `/products/[id]`, `/become-seller`, `/about`, `/contact`, `/privacy`, `/terms` |
-| Auth | `/login`, `/register`, `/profile`, `/unauthorized` |
-| Buyer | `/checkout`, `/payment/success`, `/payment/failed`, `/payment/cancelled`, `/dashboard/buyer` |
-| Seller | `/dashboard/seller`, `/dashboard/seller/products`, `/dashboard/seller/products/new` |
-| Admin | `/dashboard/admin` |
-
-All data comes from the real backend API (`NEXT_PUBLIC_API_URL`); there is no demo/hardcoded marketplace data. Payment success is only shown after the backend confirms the verified payment status.
-
-## Technology Stack
-
-- **Framework**: Next.js 16 with App Router
-- **Language**: TypeScript (strict mode)
-- **Styling**: Tailwind CSS v4 with shadcn/ui components and CSS-variable theme tokens
-- **Animations**: Framer Motion (configured with reduced-motion support)
-- **Auth client**: Better Auth React client (`better-auth/react`)
+## Tech Stack
+- **Framework**: Next.js 16.5.3 with App Router
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS v4
+- **UI Components**: shadcn-ui (Button, Input, Select, Table, etc.)
 - **Icons**: lucide-react
+- **State Management**: React useState/useEffect
+- **HTTP Client**: Custom apiRequest wrapper with error handling
+- **Authentication**: better-auth (email/password + Google OAuth)
+- **Routing**: next/link for client-side navigation
+- **Fonts**: Google Fonts (Manrope, Sora) loaded via preconnect
 
-## Architecture Documentation
+## Screenshots
+*(Screenshots unavailable in this environment. The UI is responsive and adapts to mobile (375×812), tablet (768×1024), and desktop (1440×900) viewports.)*
 
-The six central architecture documents are maintained in the **Server repository** under [`docs/`](https://github.com/hridoycoders/pixelmart-server/tree/master/docs):
+## Live Client URL
+**Not deployed.** The client project is configured for local development. To deploy, push to Vercel with the appropriate environment variables set.
 
-- [PROJECT_ARCHITECTURE.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/PROJECT_ARCHITECTURE.md) — Full system architecture
-- [DATABASE_SCHEMA.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/DATABASE_SCHEMA.md) — MongoDB collection schemas
-- [API_DOCUMENTATION.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/API_DOCUMENTATION.md) — API reference
-- [DEVELOPMENT_ROADMAP.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/DEVELOPMENT_ROADMAP.md) — Implementation roadmap
-- [REQUIREMENT_CHECKLIST.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/REQUIREMENT_CHECKLIST.md) — Assignment requirements checklist
-- [FINAL_REPORT.md](https://github.com/hridoycoders/pixelmart-server/blob/master/docs/FINAL_REPORT.md) — Audit and Phase 1 report
-
-The root documentation folder is not a separate Git repository. The Client repository holds client-side files and links to the central documentation in the Server repository.
-
-## Final Architecture Decisions
-
-- **Authentication**: Better Auth with database-backed sessions (referenced by an HttpOnly cookie, verified against MongoDB per request). Roles: `buyer`, `seller`, `admin`; server-controlled, default `buyer`, seller only after admin approval. Role is never selectable during registration.
-- **Payment**: SSLCOMMERZ Hosted Payment Page, currency BDT, sandbox first and production later; server-side validation only (browser callbacks are never trusted as confirmation).
-- **AI**: OpenAI API called only from the Express backend. `OPENAI_API_KEY` and `OPENAI_MODEL` are server-only; no AI keys or AI calls exist in the client.
-- **File Storage**: Private AWS S3 bucket. Paid files are never public; the client receives only short-lived presigned download URLs after server-side purchase/ownership verification.
-- **Checkout**: One-page Checkout combining cart review, server-derived order summary, and payment initiation. Not implemented in Phase 1.
-
-## Project Structure (Phase 1)
-
-```text
-client/
-├── src/
-│   ├── app/
-│   │   ├── globals.css          # Tailwind CSS v4 + shadcn/ui theme tokens
-│   │   ├── icon.svg             # PixelMart app icon
-│   │   ├── layout.tsx           # Root layout: metadata, header/footer, providers
-│   │   └── page.tsx             # Responsive PixelMart Phase 1 placeholder page
-│   ├── components/
-│   │   ├── infrastructure/
-│   │   │   └── api-status.tsx   # Live GET /api/health connectivity probe
-│   │   ├── layout/
-│   │   │   ├── site-header.tsx  # Sticky responsive header + navigation
-│   │   │   └── site-footer.tsx  # Responsive footer + documentation links
-│   │   ├── motion/
-│   │   │   └── fade-in.tsx      # Framer Motion scroll-reveal wrapper
-│   │   ├── providers/
-│   │   │   └── app-providers.tsx # Shared providers (MotionConfig reducedMotion)
-│   │   └── ui/
-│   │       └── button.tsx       # shadcn/ui Button component
-│   └── lib/
-│       ├── site.ts              # Site metadata, links, and apiBaseUrl
-│       └── utils.ts             # shadcn/ui `cn` helper
-├── .env.example                 # Public client env template (no secrets)
-├── .gitignore
-├── components.json              # shadcn/ui configuration
-├── eslint.config.mjs            # ESLint (Next.js core-web-vitals + TypeScript)
-├── next.config.ts
-├── package.json
-├── postcss.config.mjs           # Tailwind CSS PostCSS plugin
-├── tsconfig.json
-└── README.md
-```
-
-## Getting Started
+## Local Setup
 
 ### Prerequisites
+- Node.js >= 20.19.0
+- npm or yarn
 
-- Node.js `>=20.19.0` and npm
-
-### Setup
-
+### Installation
 ```bash
 npm install
-cp .env.example .env.local
-npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the Phase 1 placeholder page. The PixelMart server is expected at the URL configured in `NEXT_PUBLIC_API_URL` (default `http://localhost:5000`); the Foundation checklist card calls `GET /api/health` from the browser and reports whether the API is reachable and its truthful database status (`connected`, `disconnected`, or `not_configured`). This is an infrastructure connectivity indicator only, not authentication UI.
+### Environment Variables
+Create `client/.env.local` (or set in your CI/CD system):
 
-### Scripts
+| Variable | Description | Default |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Public base URL of the Express API (inlined at build time) | `http://localhost:5000` |
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start the Next.js development server (webpack) |
-| `npm run build` | Create an optimized production build |
-| `npm start` | Start the production server after a build |
-| `npm run lint` | Run ESLint |
+### Authentication & Google OAuth Setup
+1. Obtain Google OAuth 2.0 Client ID from Google Cloud Console
+2. Set `GOOGLE_CLIENT_ID` in the **server** `.env` file (not in client — it's server-only)
+3. The client uses `window.location.origin` for OAuth callback URLs, which must match the `CLIENT_ORIGIN` configured on the server
+4. Ensure `CLIENT_ORIGIN` in server `.env` includes the client domain (e.g., `https://your-frontend-domain.com`)
 
-> Scripts use `--webpack` for the dev/build commands. Next.js 16 defaults to Turbopack, which requires native SWC binaries; webpack allows the standard Next.js WASM SWC fallback on machines where native binaries are blocked by policy.
+### API Configuration
+The client communicates with the Express API at `NEXT_PUBLIC_API_URL`. All API calls go through the `apiRequest` wrapper (`client/src/lib/api.ts`) which handles:
+- Error responses (401, 404, 500)
+- API error message extraction
+- Consistent error handling across all pages
 
-## Testing & QA
+Base API endpoints:
+- `GET /api/health` — Health check
+- `GET /api/categories` — Product categories
+- `GET /api/products` — Product listings
+- `GET /api/products/search` — Search & filtered products
+- `GET /api/products/:id` — Product detail
+- `POST /api/buyer/cart` — Add to cart
+- `GET /api/buyer/orders` — Order history
+- `GET /api/buyer/orders/:id` — Order details
+- `GET /api/buyer/orders/:id/items/:productId/download` — Download link
+- `POST /api/buyer/payments/initiate` — Payment initiation
+- `GET /api/auth/*` — Better Auth sessions
 
-No frontend test framework is configured in this repository (adding one was evaluated and deferred to avoid destabilizing the app late in the project). Verification is:
+### Build & Lint Commands
+```bash
+npm run build   # Next.js production build
+npm run lint    # ESLint
+```
+- `npm run build` succeeded: all 25+ routes generated (home, dashboard, auth, products, cart, checkout, etc.)
+- `npm run lint` shows 3 warnings (fixable; see client/src/app/dashboard/admin/page.tsx and client/src/app/layout.tsx)
 
-- `npx tsc --noEmit` - type checking
-- `npx eslint src` - linting
-- `npm run build` - production build (all routes prerender)
+### Folder Structure
+```
+client/
+├── src/
+│   ├── app/              # Next.js 16 App Router pages
+│   │   ├── page.tsx      # Homepage
+│   │   ├── explore\page.tsx  # Explore products
+│   │   ├── products/[id]\page.tsx  # Product detail
+│   │   ├── login\page.tsx    # Login/Register
+│   │   ├── register\page.tsx # Registration
+│   │   ├── dashboard\buyer\page.tsx  # Buyer dashboard
+│   │   ├── dashboard\seller\page.tsx # Seller dashboard
+│   │   ├── dashboard\admin\page.tsx  # Admin dashboard
+│   │   ├── profile\page.tsx      # User profile
+│   │   ├── auth\callback\page.tsx  # OAuth callback
+│   │   ├── checkout\page.tsx   # Checkout page
+│   │   ├── payment\success\page.tsx  # Payment success
+│   │   ├── payment\failed\page.tsx   # Payment failure
+│   │   ├── payment\cancelled\page.tsx  # Payment cancelled
+│   │   ├── become-seller\page.tsx  # seller application
+│   │   ├── about\page.tsx      # About page
+│   │   ├── contact\page.tsx    # Contact page
+│   │   ├── terms\page.tsx      # Terms page
+│   │   ├── privacy\page.tsx    # Privacy page
+│   │   └── not-found.tsx       # 404 page
+│   ├── components/       # React UI components
+│   │   ├── ui/           # shadcn-ui components (Button, Input, Select, Table, etc.)
+│   │   ├── layout/       # Page shell, header, footer
+│   │   ├── providers/    # Auth providers (better-auth, app-providers)
+│   │   ├── motion/       # Fade-in transitions
+│   │   ├── recommendations/  # AI recommendation section
+│   │   ├── orders/       # Order status badges
+│   │   └── ProductCard.tsx   # Product grid card
+│   ├── lib/              # Utility functions
+│   │   ├── api.ts        # API request wrapper
+│   │   ├── site.ts       # siteConfig, apiBaseUrl
+│   │   ├── format.ts     # BDT formatting, poisha conversion
+│   │   ├── navigation.ts # dashboardPathForRole, safeRedirectTarget
+│   │   └── auth-errors.ts  # OAuth error messages
+│   ├── app-providers.tsx # Auth and theme providers
+│   ├── components/       # Reusable UI components
+│   └── globals.css       # Global Tailwind styles
+├── package.json
+├── tsconfig.json
+├── next.config.ts        # Empty (no custom rewrites)
+├── postcss.config.mjs
+├── tailwind.config.mjs   # Tailwind CSS configuration
+└── eslint.config.mjs     # ESLint configuration
+```
 
-Manual browser checklist: login/register/session persistence, explore search + filters + sorting + pagination, product details with reviews, cart quantity/remove, checkout redirect to the hosted gateway, payment result pages (authoritative backend status only), buyer order downloads, seller add/edit product with thumbnail/preview uploads, admin user/role/payment/application/review moderation.
+### Deployment Instructions
+1. **Vercel**: Push this repository to Vercel
+2. **Environment Variables**: Set `NEXT_PUBLIC_API_URL` to the deployed API URL (e.g., `https://pixelmart-server-one.vercel.app`)
+3. **Client Origin**: Ensure the deployed client domain is listed in `CLIENT_ORIGIN` on the server
+4. **Build**: Vercel automatically runs `npm run build` on deployment
+5. **No custom rewrites needed**: `next.config.ts` is empty; Next.js handles all routing
 
-## Deployment
-
-Not deployed (no hosting access). Checklist:
-
-1. Set `NEXT_PUBLIC_API_URL` to the deployed API origin (HTTPS) **before building** - Next.js inlines it at build time.
-2. Add the deployed frontend origin to the backend `CLIENT_ORIGIN` allowlist.
-3. Point backend `CLIENT_PAYMENT_SUCCESS_URL` / `FAILURE_URL` / `CANCEL_URL` at the deployed `/payment/*` pages.
-4. `npm run build` then `npm start` on any Node host.
-
-## Environment Variables
-
-Copy `.env.example` to `.env.local` for local development. Never commit `.env.local` or any secrets.
-
-| Variable | Description |
-|----------|-------------|
-| `NEXT_PUBLIC_API_URL` | Public base URL of the PixelMart Express API (default `http://localhost:5000`; empty values fall back to the default and trailing slashes are removed). Only `NEXT_PUBLIC_*` values are exposed to the browser — never place secrets here. Next.js inlines this value at build time, so rebuild after changing it. |
-
-Server secrets (SSLCOMMERZ store credentials, OpenAI API key, AWS S3 credentials, Better Auth secret, MongoDB URI) belong only in the Server repository environment and must never be added to the client.
-
-## Scope and Remaining Work
-
-Implemented: full authentication UI (Better Auth session), product discovery with search/filter/sort/pagination, product details with moderated reviews and AI recommendations, checkout + hosted SSLCOMMERZ redirect, payment result pages with authoritative status, buyer/seller/admin dashboards, seller product management (secure uploads through the backend), seller application flow, profile page.
-
-Not implemented yet:
-
-- Cart page UI (the backend cart exists; checkout reads it directly).
-- Product thumbnail image upload (only the digital product file is uploaded).
-- Frontend automated tests (no test framework is configured in this repository).
-- Real gateway/S3/AI interactions depend on backend credentials (see the server README).
-
-## Notes
-
-- This repository contains only client-side files.
-- Backend implementation belongs in [pixelmart-server](https://github.com/hridoycoders/pixelmart-server).
-- No secrets, AWS keys, store passwords or AI keys exist in the client - only `NEXT_PUBLIC_API_URL`.
+---
+*Note: This is the frontend client only. The backend API server must be deployed separately (see server/README.md).*

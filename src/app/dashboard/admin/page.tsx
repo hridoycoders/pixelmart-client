@@ -655,15 +655,18 @@ function SellerApplicationsTable() {
 
   const reject = async (application: SellerApplicationRow) => {
     if (busyId) return;
-    // Use inline reason input instead of window.prompt
-    // The reason will be captured from the UI below
     if (!window.confirm("Reject this application? The user will NOT receive Seller access.")) return;
+    const rejectionReason = window.prompt("Enter rejection reason (minimum 3 characters):");
+    if (rejectionReason === null || rejectionReason.trim().length < 3) {
+      setError("A rejection reason of at least 3 characters is required.");
+      return;
+    }
     setBusyId(application.id);
     setError(null);
     try {
       await apiRequest(`/api/admin/seller-applications/${application.id}/reject`, {
         method: "PATCH",
-        body: { action: "reject", rejectionReason: "Provided by admin" },
+        body: { action: "reject", rejectionReason: rejectionReason.trim() },
       });
       setReloadKey((key) => key + 1);
     } catch (err) {
@@ -771,6 +774,7 @@ interface AdminProductRow {
   price: number;
   discountPrice?: number | null;
   approvalStatus: string;
+  rejectionReason?: string | null;
   fileType?: string | null;
   fileSize?: string | null;
   active: boolean;
@@ -833,10 +837,18 @@ function ProductsTable() {
   const handleReject = async (product: AdminProductRow) => {
     if (busyId) return;
     if (!window.confirm(`Reject product "${product.title ?? product.id}"?`)) return;
+    const reason = window.prompt("Enter rejection reason (minimum 3 characters):");
+    if (reason === null || reason.trim().length < 3) {
+      setError("A rejection reason of at least 3 characters is required.");
+      return;
+    }
     setBusyId(product.id);
     setError(null);
     try {
-      await apiRequest(`/api/admin/products/${product.id}/reject`, { method: "PATCH" });
+      await apiRequest(`/api/admin/products/${product.id}/reject`, {
+        method: "PATCH",
+        body: { reason: reason.trim() },
+      });
       setReloadKey((key) => key + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reject product");
@@ -934,6 +946,11 @@ function ProductsTable() {
                   <span className={product.approvalStatus === "approved" ? "text-xs text-emerald-600" : product.approvalStatus === "rejected" ? "text-xs text-destructive" : product.approvalStatus === "suspended" ? "text-xs text-amber-600" : "text-xs text-muted-foreground"}>
                     {product.approvalStatus}
                   </span>
+                  {product.rejectionReason && (
+                    <span className="block max-w-40 truncate text-xs text-muted-foreground" title={product.rejectionReason}>
+                      {product.rejectionReason}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
                   <span className="flex flex-wrap items-center justify-end gap-1">
